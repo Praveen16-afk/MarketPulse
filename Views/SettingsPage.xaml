@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MarketPulse.Views.SettingsPage"
+             Title="Settings"
+             Style="{StaticResource RootPage}">
+    <ScrollView Style="{StaticResource RootScroll}">
+        <VerticalStackLayout Style="{StaticResource PageStack}">
+            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
+                <Label Text="Settings" Style="{StaticResource PageTitle}" />
+                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Label Text="Appearance" Style="{StaticResource Heading}" />
+                <Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
+                        <Label Text="Theme" />
+                        <Label Grid.Column="1" Text="System default" Style="{StaticResource SecondaryText}" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Label Text="About" Style="{StaticResource Heading}" />
+                <Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
+                        <Label Text="MarketPulse" FontFamily="{StaticResource Semibold}" />
+                        <Label Grid.Column="1" x:Name="VersionLabel" Style="{StaticResource SecondaryText}" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+            <Button x:Name="DiagnosticsButton" Text="NSE MCP diagnostics"
+                    Style="{StaticResource SecondaryButton}" IsVisible="False" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

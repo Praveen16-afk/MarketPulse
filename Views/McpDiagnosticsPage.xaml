@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             x:Class="MarketPulse.Views.McpDiagnosticsPage"
+             x:DataType="vm:McpDiagnosticsViewModel"
+             Title="MarketPulse"
+             Shell.TabBarIsVisible="False"
+             Shell.NavBarIsVisible="True">
+    <ScrollView>
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="{StaticResource SpaceL}"
+                             MaximumWidthRequest="600">
+            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                <Label Text="NSE MCP diagnostics" Style="{StaticResource PageTitle}" />
+                <Label Text="Choose a server, connect, then discover its tools. Test Market Data requests one TCS quote."
+                       Style="{StaticResource SecondaryText}" />
+            </VerticalStackLayout>
+
+            <Border>
+                <VerticalStackLayout Spacing="{StaticResource SpaceXS}">
+                    <Label Text="NSE server" Style="{StaticResource Caption}" />
+                    <Picker Title="NSE server" SelectedIndex="{Binding ServerIndex}" IsEnabled="{Binding IsIdle}">
+                        <Picker.Items>
+                            <x:String>CM Market · Delayed intraday</x:String>
+                            <x:String>Bhavcopy · End of day</x:String>
+                        </Picker.Items>
+                    </Picker>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}" MinimumHeightRequest="28">
+                        <Label Text="{Binding Status}" VerticalOptions="Center" LineBreakMode="CharacterWrap"
+                               FontFamily="{StaticResource Semibold}" TextColor="{AppThemeBinding Light={StaticResource PositiveLight}, Dark={StaticResource PositiveDark}}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding Status}" Value="Not connected">
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource NeutralLight}, Dark={StaticResource NeutralDark}}" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                           WidthRequest="22" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Button Text="Test Connection" Command="{Binding Connect}" />
+                <Button Text="Discover Tools" Command="{Binding Discover}" Style="{StaticResource SecondaryButton}" />
+                <Button Text="Test Market Data" Command="{Binding TestData}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
+            <Label Text="{Binding Error}" IsVisible="{Binding HasError}" LineBreakMode="CharacterWrap"
+                   TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+            <Border IsVisible="{Binding HasResponse}">
+                <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                    <Label Text="Sample response" Style="{StaticResource Heading}" />
+                    <Label Text="{Binding Response}" LineBreakMode="CharacterWrap" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+            <Border IsVisible="{Binding HasTools}">
+                <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                    <Label Text="Available tools" Style="{StaticResource Heading}" />
+                    <Label Text="{Binding Tools}" LineHeight="1.35" LineBreakMode="CharacterWrap"
+                           Style="{StaticResource SecondaryText}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

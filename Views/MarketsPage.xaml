@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MarketPulse.Views.MarketsPage"
+             Title="Markets"
+             Style="{StaticResource RootPage}">
+    <ScrollView Style="{StaticResource RootScroll}">
+        <VerticalStackLayout Style="{StaticResource PageStack}">
+            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
+                <Label Text="Markets" Style="{StaticResource PageTitle}" />
+                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+            </Grid>
+
+            <Border>
+                <VerticalStackLayout Style="{StaticResource EmptyState}">
+                    <Image Source="tab_markets.png" Style="{StaticResource EmptyIcon}" />
+                    <Label Text="NSE indices" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                    <Label Text="Index values and daily changes will appear here."
+                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Label Text="Market movers" Style="{StaticResource Heading}" />
+                <Border>
+                    <Grid ColumnDefinitions="24,*,Auto" RowDefinitions="Auto,1,Auto"
+                          RowSpacing="{StaticResource SpaceL}" ColumnSpacing="{StaticResource SpaceS}">
+                        <Path Data="M3,18 L18,3 M6,3 H18 V15" Stroke="{AppThemeBinding Light={StaticResource PositiveLight}, Dark={StaticResource PositiveDark}}"
+                              StrokeThickness="2" StrokeLineCap="Round" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="Top gainers" />
+                        <Label Grid.Column="2" Text="No data" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                        <BoxView Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Divider}" />
+                        <Path Grid.Row="2" Data="M3,3 L18,18 M6,18 H18 V6" Stroke="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}"
+                              StrokeThickness="2" StrokeLineCap="Round" VerticalOptions="Center" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="Top losers" />
+                        <Label Grid.Row="2" Grid.Column="2" Text="No data" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

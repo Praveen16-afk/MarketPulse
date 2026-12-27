@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Color x:Key="BackgroundLight">#F3F7FA</Color>
+    <Color x:Key="BackgroundDark">#081527</Color>
+    <Color x:Key="SurfaceLight">#E9F0F5</Color>
+    <Color x:Key="SurfaceDark">#12253B</Color>
+    <Color x:Key="CardLight">#FFFFFF</Color>
+    <Color x:Key="CardDark">#0E2035</Color>
+    <Color x:Key="TextPrimaryLight">#0B2036</Color>
+    <Color x:Key="TextPrimaryDark">#F4F8FF</Color>
+    <Color x:Key="TextSecondaryLight">#4F6276</Color>
+    <Color x:Key="TextSecondaryDark">#B3C6D9</Color>
+    <Color x:Key="BorderLight">#B6C8D6</Color>
+    <Color x:Key="BorderDark">#38516B</Color>
+    <Color x:Key="DividerLight">#DCE5EC</Color>
+    <Color x:Key="DividerDark">#243950</Color>
+
+    <Color x:Key="AccentLight">#00765A</Color>
+    <Color x:Key="AccentDark">#34D399</Color>
+    <Color x:Key="OnAccentLight">#FFFFFF</Color>
+    <Color x:Key="OnAccentDark">#041D1A</Color>
+    <Color x:Key="PositiveLight">#007453</Color>
+    <Color x:Key="PositiveDark">#58E2AE</Color>
+    <Color x:Key="NegativeLight">#B52343</Color>
+    <Color x:Key="NegativeDark">#FF92A3</Color>
+    <Color x:Key="NeutralLight">#536578</Color>
+    <Color x:Key="NeutralDark">#ADC0D2</Color>
+
+    <x:String x:Key="Regular">OpenSansRegular</x:String>
+    <x:String x:Key="Semibold">OpenSansSemibold</x:String>
+    <x:Double x:Key="CaptionSize">14</x:Double>
+    <x:Double x:Key="BodySize">16</x:Double>
+    <x:Double x:Key="HeadingSize">19</x:Double>
+    <x:Double x:Key="TitleSize">26</x:Double>
+    <x:Double x:Key="DisplaySize">38</x:Double>
+
+    <x:Double x:Key="SpaceXS">4</x:Double>
+    <x:Double x:Key="SpaceS">8</x:Double>
+    <x:Double x:Key="SpaceM">12</x:Double>
+    <x:Double x:Key="SpaceL">16</x:Double>
+    <x:Double x:Key="SpaceXL">24</x:Double>
+    <x:Double x:Key="TouchHeight">52</x:Double>
+    <Thickness x:Key="PagePadding">20,16,20,28</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+</ResourceDictionary>
