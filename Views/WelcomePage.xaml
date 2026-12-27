@@ -4,32 +4,43 @@
              xmlns:vm="clr-namespace:MarketPulse.ViewModels"
              x:Class="MarketPulse.Views.WelcomePage"
              x:DataType="vm:WelcomeViewModel"
-             BackgroundColor="{StaticResource Navy}">
-    <Grid>
-        <Grid.Background>
-            <RadialGradientBrush Center="0.5,0.4" Radius="0.5">
-                <GradientStop Color="#0D303A" Offset="0" />
-                <GradientStop Color="{StaticResource Navy}" Offset="1" />
-            </RadialGradientBrush>
-        </Grid.Background>
-        <ScrollView>
-            <VerticalStackLayout Padding="20,24" Spacing="8" VerticalOptions="Center">
-                <Image Source="pulse.png"
-                       HeightRequest="96"
-                       WidthRequest="96"
-                       HorizontalOptions="Center" />
-                <Label Text="{Binding Title, Mode=OneTime}"
-                       FontFamily="OpenSansSemibold"
-                       FontSize="38"
-                       TextColor="{StaticResource TitleColor}"
-                       HorizontalTextAlignment="Center"
-                       SemanticProperties.HeadingLevel="Level1" />
-                <Label Text="{Binding Subtitle, Mode=OneTime}"
-                       FontFamily="OpenSansRegular"
-                       FontSize="16"
-                       TextColor="{StaticResource SubtitleColor}"
-                       HorizontalTextAlignment="Center" />
+             Style="{StaticResource RootPage}">
+    <ScrollView Style="{StaticResource RootScroll}">
+        <Grid Padding="24,32" RowDefinitions="*,Auto,*,Auto" MaximumWidthRequest="488"
+              RowSpacing="{StaticResource SpaceL}">
+            <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource SpaceXL}">
+                <!-- Decorative candlesticks behind the MarketPulse mark. -->
+                <Grid WidthRequest="248" HeightRequest="176" HorizontalOptions="Center"
+                      InputTransparent="True" AutomationProperties.ExcludedWithChildren="True">
+                    <Path Stroke="{AppThemeBinding Light={StaticResource BorderLight}, Dark={StaticResource BorderDark}}" StrokeThickness="1"
+                          Opacity="0.5" StrokeDashArray="2,5"
+                          Data="M8,38 H240 M8,88 H240 M8,138 H240" />
+                    <Path Stroke="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" StrokeThickness="2" Opacity="0.28"
+                          Data="M26,92 V159 M54,61 V132 M82,28 V104 M110,60 V142
+                                M138,78 V159 M166,45 V127 M194,35 V115 M222,6 V77" />
+                    <Path Stroke="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" StrokeThickness="12"
+                          StrokeLineCap="Round" Opacity="0.16"
+                          Data="M26,115 V140 M54,80 V110 M82,48 V85 M110,83 V120
+                                M138,108 V141 M166,64 V102 M194,55 V94 M222,25 V57" />
+                    <Path Stroke="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" StrokeThickness="7"
+                          StrokeLineJoin="Round" StrokeLineCap="Round"
+                          Data="M14,137 L72,65 L115,128 L157,80 L181,100 L231,29" />
+                    <Ellipse WidthRequest="34" HeightRequest="34" Margin="0,12,0,0"
+                             HorizontalOptions="End" VerticalOptions="Start"
+                             Fill="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" Opacity="0.18" />
+                    <Ellipse WidthRequest="16" HeightRequest="16" Margin="0,21,9,0"
+                             HorizontalOptions="End" VerticalOptions="Start"
+                             Fill="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+                </Grid>
+                <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                    <Label Text="{Binding Title, Mode=OneTime}" Style="{StaticResource PageTitle}"
+                           FontSize="{StaticResource DisplaySize}" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding Subtitle, Mode=OneTime}" Style="{StaticResource SecondaryText}"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
             </VerticalStackLayout>
-        </ScrollView>
-    </Grid>
+
+            <Button Grid.Row="3" Text="Explore Markets" Clicked="ExploreMarkets" />
+        </Grid>
+    </ScrollView>
 </ContentPage>

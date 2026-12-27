@@ -5,7 +5,25 @@
        x:Class="MarketPulse.AppShell"
        Title="MarketPulse"
        FlyoutBehavior="Disabled"
-       Shell.NavBarIsVisible="False">
+       Shell.NavBarIsVisible="False"
+       Shell.TabBarBackgroundColor="{AppThemeBinding Light={StaticResource CardLight}, Dark={StaticResource CardDark}}"
+       Shell.TabBarForegroundColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"
+       Shell.TabBarTitleColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"
+       Shell.TabBarUnselectedColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}">
 
-    <ShellContent Route="Welcome" ContentTemplate="{DataTemplate views:WelcomePage}" />
+    <ShellContent Route="Welcome" Shell.TabBarIsVisible="False"
+                  ContentTemplate="{DataTemplate views:WelcomePage}" />
+
+    <TabBar x:Name="MainTabs" Route="Main">
+        <ShellContent Route="Markets" Title="Markets" Icon="tab_markets.png"
+                      ContentTemplate="{DataTemplate views:MarketsPage}" />
+        <ShellContent Route="Explore" Title="Explore" Icon="tab_explore.png"
+                      ContentTemplate="{DataTemplate views:ExplorePage}" />
+        <ShellContent Route="Watchlist" Title="Watchlist" Icon="tab_watchlist.png"
+                      ContentTemplate="{DataTemplate views:WatchlistPage}" />
+        <ShellContent Route="Updates" Title="Updates" Icon="tab_updates.png"
+                      ContentTemplate="{DataTemplate views:UpdatesPage}" />
+        <ShellContent Route="Settings" Title="Settings" Icon="tab_settings.png"
+                      ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </TabBar>
 </Shell>

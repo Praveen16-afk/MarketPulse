@@ -3,8 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="MarketPulse.App">
     <Application.Resources>
-        <Color x:Key="Navy">#081527</Color>
-        <Color x:Key="TitleColor">#F4F8FF</Color>
-        <Color x:Key="SubtitleColor">#B3C6D9</Color>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Tokens.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

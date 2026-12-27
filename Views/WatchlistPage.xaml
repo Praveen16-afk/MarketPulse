@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MarketPulse.Views.WatchlistPage"
+             Title="Watchlist"
+             Style="{StaticResource RootPage}">
+    <ScrollView Style="{StaticResource RootScroll}">
+        <VerticalStackLayout Style="{StaticResource PageStack}">
+            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
+                <Label Text="Watchlist" Style="{StaticResource PageTitle}" />
+                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+            </Grid>
+
+            <Border>
+                <VerticalStackLayout Style="{StaticResource EmptyState}">
+                    <Image Source="tab_watchlist.png" Style="{StaticResource EmptyIcon}" />
+                    <Label Text="No saved stocks" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                    <Label Text="Stocks you choose to follow will appear here."
+                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Explore stocks" Clicked="OpenExplore" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

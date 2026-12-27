@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MarketPulse.Views.StockDetailsPage"
+             Title="Stock details"
+             Shell.NavBarIsVisible="True" Shell.TabBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource PageStack}">
+
+            <Border>
+                <VerticalStackLayout Style="{StaticResource EmptyState}">
+                    <Image Source="tab_markets.png" Style="{StaticResource EmptyIcon}" />
+                    <Label Text="No stock selected" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                    <Label Text="Company information and quotes will appear here when you select a stock in Explore."
+                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

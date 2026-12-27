@@ -1,3 +1,4 @@
+using MarketPulse.Services;
 using MarketPulse.ViewModels;
 using MarketPulse.Views;
 using Microsoft.Extensions.Logging;
@@ -19,8 +20,13 @@ public static class MauiProgram
 
 		builder.Services.AddTransient<WelcomeViewModel>();
 		builder.Services.AddTransient<WelcomePage>();
+		Routing.RegisterRoute(nameof(StockDetailsPage), typeof(StockDetailsPage));
 
 #if DEBUG
+		builder.Services.AddTransient<NseMcpService>();
+		builder.Services.AddTransient<McpDiagnosticsViewModel>();
+		builder.Services.AddTransient<McpDiagnosticsPage>();
+		Routing.RegisterRoute(nameof(McpDiagnosticsPage), typeof(McpDiagnosticsPage));
 		builder.Logging.AddDebug();
 #endif
 
