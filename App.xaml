@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MarketPulse.App">
+    <Application.Resources>
+        <Color x:Key="Navy">#081527</Color>
+        <Color x:Key="TitleColor">#F4F8FF</Color>
+        <Color x:Key="SubtitleColor">#B3C6D9</Color>
+    </Application.Resources>
+</Application>
