@@ -33,7 +33,7 @@ public partial class MarketsPage : ContentPage
 
 	private async void OpenMover(object? sender, TappedEventArgs e)
 	{
-		if (e.Parameter is string symbol)
-			await AppShell.OpenStockAsync(symbol);
+		if (e.Parameter is Models.StockMover mover)
+			await AppShell.OpenStockAsync(mover.Symbol, mover.CompanyName);
 	}
 }

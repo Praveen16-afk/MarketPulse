@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using MarketPulse.Data;
 using MarketPulse.Models;
 using MarketPulse.Services;
 
@@ -7,12 +8,15 @@ namespace MarketPulse.ViewModels;
 public sealed class ExploreViewModel : INotifyPropertyChanged
 {
 	private readonly NseMcpService service;
+	private readonly WatchlistDatabase watchlist;
+	private HashSet<string> saved = [];
 	private CancellationTokenSource? pending;
 	private string query = "";
 	private bool searched;
 
-	public ExploreViewModel(NseMcpService service)
+	public ExploreViewModel(NseMcpService service, WatchlistDatabase watchlist)
 	{
+		this.watchlist = watchlist;
 		this.service = service;
 		SearchCommand = new Command(async () => await SearchAsync());
 	}
@@ -51,6 +55,19 @@ public sealed class ExploreViewModel : INotifyPropertyChanged
 		}
 	}
 
+	public async Task UpdateBookmarksAsync()
+	{
+		saved = await watchlist.GetSavedSymbolsAsync();
+		if (HasResults)
+		{
+			Results = MarkSaved(Results);
+			PropertyChanged?.Invoke(this, new(nameof(Results)));
+		}
+	}
+
+	private StockSearchResult[] MarkSaved(IReadOnlyList<StockSearchResult> rows) =>
+		rows.Select(row => row with { IsSaved = saved.Contains(row.Symbol) }).ToArray();
+
 	private async Task SearchAsync()
 	{
 		if (!CanSearch)
@@ -67,7 +84,7 @@ public sealed class ExploreViewModel : INotifyPropertyChanged
 		{
 			var results = await service.SearchStocksAsync(term, timeout.Token);
 			timeout.Token.ThrowIfCancellationRequested();
-			Results = results;
+			Results = MarkSaved(results);
 		}
 		catch (Exception ex)
 		{

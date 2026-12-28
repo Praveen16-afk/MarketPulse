@@ -16,6 +16,7 @@ public sealed record MarketIndex(string Name, decimal? Value, decimal? Change, d
 
 public sealed record StockMover(string Symbol, string? CompanyName, decimal? Price, decimal? PercentChange)
 {
+	public bool IsSaved { get; init; }
 	public int Direction => Math.Sign(PercentChange ?? 0);
 	public bool HasCompanyName => !string.IsNullOrWhiteSpace(CompanyName);
 }

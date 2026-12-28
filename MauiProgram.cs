@@ -1,7 +1,10 @@
+using LiveChartsCore.SkiaSharpView.Maui;
+using MarketPulse.Data;
 using MarketPulse.Services;
 using MarketPulse.ViewModels;
 using MarketPulse.Views;
 using Microsoft.Extensions.Logging;
+using SkiaSharp.Views.Maui.Controls.Hosting;
 
 namespace MarketPulse;
 
@@ -12,6 +15,8 @@ public static class MauiProgram
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
+			.UseSkiaSharp()
+			.UseLiveCharts()
 			.ConfigureFonts(fonts =>
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -21,6 +26,9 @@ public static class MauiProgram
 		builder.Services.AddTransient<WelcomeViewModel>();
 		builder.Services.AddTransient<WelcomePage>();
 		builder.Services.AddTransient<NseMcpService>();
+		builder.Services.AddSingleton<WatchlistDatabase>();
+		builder.Services.AddTransient<WatchlistViewModel>();
+		builder.Services.AddTransient<WatchlistPage>();
 		builder.Services.AddTransient<MarketsViewModel>();
 		builder.Services.AddTransient<MarketsPage>();
 		builder.Services.AddTransient<ExploreViewModel>();

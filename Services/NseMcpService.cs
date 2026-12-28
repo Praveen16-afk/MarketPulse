@@ -6,13 +6,14 @@ using ModelContextProtocol.Protocol;
 
 namespace MarketPulse.Services;
 
-public sealed class NseMcpService
+public sealed partial class NseMcpService
 {
 	private McpClient? client;
 	private HttpClientTransport? transport;
 	private bool intraday;
 	private const string StockQuoteTool = "cm_get_stock_quote";
-	private string QuoteTool => intraday ? StockQuoteTool : "get_bulk_quote";
+	private const string BulkQuoteTool = "get_bulk_quote";
+	private string QuoteTool => intraday ? StockQuoteTool : BulkQuoteTool;
 
 	public bool CanQuote { get; private set; }
 
@@ -105,6 +106,48 @@ public sealed class NseMcpService
 		return results.DistinctBy(r => r.Symbol, StringComparer.OrdinalIgnoreCase)
 			.OrderByDescending(r => r.Symbol.Equals(query.Trim(), StringComparison.OrdinalIgnoreCase))
 			.ToArray();
+	}
+
+	public async Task<IReadOnlyList<ClosingQuote>> GetClosingQuotesAsync(IEnumerable<string> symbols,
+		CancellationToken token)
+	{
+		var keys = symbols.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+		var quotes = new List<ClosingQuote>();
+		if (keys.Length == 0)
+			return quotes;
+		try
+		{
+			await ConnectAsync(false, token);
+			foreach (var batch in keys.Chunk(50))
+			{
+				token.ThrowIfCancellationRequested();
+				var root = await CallAsync(new CallToolRequestParams
+				{
+					Name = BulkQuoteTool,
+					Arguments = new Dictionary<string, JsonElement>
+					{
+						["symbols"] = JsonSerializer.SerializeToElement(batch)
+					}
+				}, token);
+				var rows = Field(root, "quotes");
+				if (rows.ValueKind != JsonValueKind.Array)
+					throw new InvalidDataException("NSE closing quotes unavailable.");
+				foreach (var row in rows.EnumerateArray())
+				{
+					var symbol = Text(row, "symbol");
+					if (symbol == null || !batch.Contains(symbol) ||
+						!DateOnly.TryParseExact(Text(row, "date"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+							DateTimeStyles.None, out var date))
+						continue;
+					quotes.Add(new(symbol, date, Number(row, "close"), Number(row, "pct_change")));
+				}
+			}
+			return quotes;
+		}
+		finally
+		{
+			await DisconnectAsync();
+		}
 	}
 
 	public async Task<StockQuote?> GetStockQuoteAsync(string symbol, CancellationToken token)

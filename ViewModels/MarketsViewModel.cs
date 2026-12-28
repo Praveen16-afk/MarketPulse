@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Net;
 using System.Text.Json;
+using MarketPulse.Data;
 using MarketPulse.Models;
 using MarketPulse.Services;
 using ModelContextProtocol;
@@ -10,6 +11,8 @@ namespace MarketPulse.ViewModels;
 public sealed class MarketsViewModel : INotifyPropertyChanged
 {
 	private readonly NseMcpService service;
+	private readonly WatchlistDatabase watchlist;
+	private HashSet<string> saved = [];
 	private CancellationTokenSource? pending;
 	private bool visited;
 	private bool cancelled;
@@ -26,8 +29,9 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 	public IReadOnlyList<StockMover> Gainers => gainers?.Items ?? [];
 	public IReadOnlyList<StockMover> Losers => losers?.Items ?? [];
 	public bool ShowGainers { get; private set; } = true;
-	public IReadOnlyList<StockMover> Movers => ShowGainers ? Gainers : Losers;
-	public bool NoMovers => Movers.Count == 0;
+	public IReadOnlyList<StockMover> Movers => (ShowGainers ? Gainers : Losers)
+		.Select(m => m with { IsSaved = saved.Contains(m.Symbol) }).ToArray();
+	public bool NoMovers => (ShowGainers ? Gainers : Losers).Count == 0;
 	public bool NoIndices => Indices.Count == 0;
 	public bool HasData => LastSuccessfulFetch != null;
 	public bool IsLoading => pending != null && !HasData;
@@ -44,8 +48,9 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 	private static string SourceLabel(DateTimeOffset? time) =>
 		time is null ? "NSE time unavailable" : $"NSE · {time:dd MMM yyyy, HH:mm} IST";
 
-	public MarketsViewModel(NseMcpService service)
+	public MarketsViewModel(NseMcpService service, WatchlistDatabase watchlist)
 	{
+		this.watchlist = watchlist;
 		this.service = service;
 		RefreshCommand = new Command(async () => await RefreshAsync());
 		SelectMoversCommand = new Command<string>(selection =>
@@ -55,12 +60,14 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 		});
 	}
 
-	public Task LoadOnceAsync()
+	public async Task LoadOnceAsync()
 	{
-		if (visited)
-			return Task.CompletedTask;
+		var fetch = !visited;
 		visited = true;
-		return RefreshAsync();
+		var task = fetch ? RefreshAsync() : Task.CompletedTask;
+		saved = await watchlist.GetSavedSymbolsAsync();
+		PropertyChanged?.Invoke(this, new(nameof(Movers)));
+		await task;
 	}
 
 	public void Cancel()

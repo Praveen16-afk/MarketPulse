@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             xmlns:charts="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCore.SkiaSharpView.Maui"
+             x:Class="MarketPulse.Views.PriceChart" x:DataType="vm:StockDetailsViewModel">
+    <ContentView.Resources>
+        <Style x:Key="Selector" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="MinimumWidthRequest" Value="0" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="Padding" Value="1,6" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </Style>
+        <Style x:Key="Selected" TargetType="Button" BasedOn="{StaticResource Selector}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+        </Style>
+    </ContentView.Resources>
+    <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+        <Button x:Name="OpenButton" Text="View price history" Style="{StaticResource SecondaryButton}"
+                IsEnabled="{Binding IsIdle}" Clicked="OpenChart" />
+        <VerticalStackLayout x:Name="Panel" IsVisible="False" Spacing="{StaticResource SpaceS}">
+            <Label Text="Price history" Style="{StaticResource Heading}" />
+            <Border Padding="8,10">
+                <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                    <Grid x:Name="Types" ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <Button Text="Line" Style="{StaticResource Selector}" Clicked="ChangeType" />
+                        <Button Grid.Column="1" Text="Candles" Style="{StaticResource Selector}" Clicked="ChangeType" />
+                    </Grid>
+                    <Grid x:Name="Ranges" ColumnDefinitions="*,*,*,*,*" IsEnabled="{Binding IsIdle}">
+                        <Button Text="1W" Style="{StaticResource Selector}" Clicked="ChangeRange" />
+                        <Button Grid.Column="1" Text="1M" Style="{StaticResource Selector}" Clicked="ChangeRange" />
+                        <Button Grid.Column="2" Text="3M" Style="{StaticResource Selector}" Clicked="ChangeRange" />
+                        <Button Grid.Column="3" Text="6M" Style="{StaticResource Selector}" Clicked="ChangeRange" />
+                        <Button Grid.Column="4" Text="1Y" Style="{StaticResource Selector}" Clicked="ChangeRange" />
+                    </Grid>
+                    <ActivityIndicator IsRunning="{Binding LoadingHistory}" IsVisible="{Binding LoadingHistory}"
+                                       SemanticProperties.Description="Loading NSE price history" />
+                    <VerticalStackLayout IsVisible="{Binding HasHistoryError}" Spacing="{StaticResource SpaceS}">
+                        <Label Text="{Binding HistoryError}" Style="{StaticResource SecondaryText}" />
+                        <Button Text="Retry history" Style="{StaticResource SecondaryButton}" Clicked="RetryHistory"
+                                IsEnabled="{Binding IsIdle}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="Plot" IsVisible="False" Spacing="{StaticResource SpaceS}">
+                        <Label x:Name="Period" Style="{StaticResource Caption}" Margin="4,0" />
+                        <Grid HeightRequest="218">
+                            <charts:CartesianChart x:Name="Chart" InputTransparent="True" TooltipPosition="Hidden"
+                                                   BackgroundColor="{AppThemeBinding Light={StaticResource CardLight}, Dark={StaticResource CardDark}}"
+                                                   UpdaterThrottler="0:0:0.016" AnimationsSpeed="0:0:0" />
+                            <GraphicsView x:Name="CursorLayer" BackgroundColor="Transparent"
+                                          SemanticProperties.Description="Slide to inspect prices. Use two fingers to zoom or pan." />
+                        </Grid>
+                        <Border Padding="10,8" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                            <VerticalStackLayout Spacing="4">
+                                <Label x:Name="SessionDate" FontFamily="{StaticResource Semibold}" FontSize="14" />
+                                <Grid x:Name="CandleValues" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                                    <Label x:Name="OpenPrice" Style="{StaticResource Caption}" />
+                                    <Label Grid.Column="1" x:Name="HighPrice" Style="{StaticResource Caption}" />
+                                    <Label Grid.Column="2" x:Name="LowPrice" Style="{StaticResource Caption}" />
+                                </Grid>
+                                <Label x:Name="SessionVolume" Style="{StaticResource Caption}" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Label Text="Slide for prices · Pinch to zoom · Pan with two fingers"
+                               Style="{StaticResource Caption}" Margin="4,0" />
+                        <Label Text="NSE Bhavcopy · Unadjusted prices (₹)"
+                               Style="{StaticResource Caption}" Margin="4,0" />
+                        <Label x:Name="Notice" Style="{StaticResource Caption}" Margin="4,0" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</ContentView>

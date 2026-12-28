@@ -114,10 +114,13 @@
                                       ColumnSpacing="{StaticResource SpaceS}" Padding="0,12,0,0"
                                       MinimumHeightRequest="48" SemanticProperties.Hint="Open stock details">
                                     <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OpenMover" CommandParameter="{Binding Symbol}" />
+                                        <TapGestureRecognizer Tapped="OpenMover" CommandParameter="{Binding .}" />
                                     </Grid.GestureRecognizers>
-                                    <Label Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}"
-                                           FontSize="{StaticResource CaptionSize}" LineBreakMode="CharacterWrap" />
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Label Text="★" IsVisible="{Binding IsSaved}" Style="{StaticResource SavedStar}" />
+                                        <Label Grid.Column="1" Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}"
+                                               FontSize="{StaticResource CaptionSize}" LineBreakMode="CharacterWrap" />
+                                    </Grid>
                                     <Label Grid.Column="1" Text="{Binding Price, StringFormat='{}{0:N2}', TargetNullValue='—'}"
                                            FontSize="{StaticResource CaptionSize}" />
                                     <Label Grid.Column="2" Text="{Binding PercentChange, StringFormat='{}{0:+0.00;-0.00;0.00}%'}"

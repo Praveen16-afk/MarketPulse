@@ -38,11 +38,12 @@ public partial class ExplorePage : ContentPage
 		}
 	}
 
-	protected override void OnAppearing()
+	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
 		if (Window != null)
 			Window.Stopped += OnStopped;
+		await viewModel.UpdateBookmarksAsync();
 	}
 
 	protected override void OnDisappearing()

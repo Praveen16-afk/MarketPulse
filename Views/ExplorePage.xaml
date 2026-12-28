@@ -53,7 +53,10 @@
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OpenResult" CommandParameter="{Binding Symbol}" />
                             </Grid.GestureRecognizers>
-                            <Label Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}" LineBreakMode="CharacterWrap" />
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Label Text="★" IsVisible="{Binding IsSaved}" Style="{StaticResource SavedStar}" />
+                                <Label Grid.Column="1" Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}" LineBreakMode="CharacterWrap" />
+                            </Grid>
                             <Label Grid.Row="1" Text="{Binding LastDate, StringFormat='{}{0:dd MMM yyyy}', TargetNullValue='N/A'}"
                                    Style="{StaticResource Caption}" />
                             <Label Grid.Column="1" Grid.RowSpan="2" VerticalOptions="Center"

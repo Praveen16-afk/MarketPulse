@@ -1,6 +1,9 @@
 namespace MarketPulse.Models;
 
-public sealed record StockSearchResult(string Symbol, decimal? LastClose, DateOnly? LastDate);
+public sealed record StockSearchResult(string Symbol, decimal? LastClose, DateOnly? LastDate)
+{
+	public bool IsSaved { get; init; }
+}
 
 public sealed record StockQuote(
 	string Symbol,

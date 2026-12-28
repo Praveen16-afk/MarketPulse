@@ -12,7 +12,7 @@ public partial class AppShell : Shell
 			CurrentItem = MainTabs;
 	}
 
-	internal static async Task OpenStockAsync(string symbol)
+	internal static async Task OpenStockAsync(string symbol, string? companyName = null)
 	{
 		if (Current is not AppShell shell || shell.openingStock || shell.CurrentPage is Views.StockDetailsPage)
 			return;
@@ -20,10 +20,10 @@ public partial class AppShell : Shell
 		shell.openingStock = true;
 		try
 		{
-			await shell.GoToAsync(nameof(Views.StockDetailsPage), new ShellNavigationQueryParameters
-			{
-				["Symbol"] = symbol
-			});
+			var parameters = new ShellNavigationQueryParameters { ["Symbol"] = symbol };
+			if (!string.IsNullOrWhiteSpace(companyName))
+				parameters["CompanyName"] = companyName;
+			await shell.GoToAsync(nameof(Views.StockDetailsPage), parameters);
 		}
 		finally
 		{
