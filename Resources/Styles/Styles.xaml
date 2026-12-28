@@ -45,6 +45,12 @@
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
     </Style>
     <Style TargetType="Label" BasedOn="{StaticResource Body}" />
+    <Style TargetType="Label" x:Key="SavedStar">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="SemanticProperties.Description" Value="In watchlist" />
+    </Style>
     <Style TargetType="Label" x:Key="SecondaryText" BasedOn="{StaticResource Body}">
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
     </Style>
