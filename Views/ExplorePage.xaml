@@ -1,27 +1,70 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="MarketPulse.Views.ExplorePage"
-             Title="Explore"
-             Style="{StaticResource RootPage}">
-    <ScrollView Style="{StaticResource RootScroll}">
-        <VerticalStackLayout Style="{StaticResource PageStack}">
-            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
+             xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             xmlns:models="clr-namespace:MarketPulse.Models"
+             x:Class="MarketPulse.Views.ExplorePage" x:DataType="vm:ExploreViewModel"
+             Title="Explore" Style="{StaticResource RootPage}">
+    <Grid SafeAreaEdges="Container" BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+        <Grid Padding="16,16,16,0" RowDefinitions="Auto,Auto,*" RowSpacing="{StaticResource SpaceL}"
+              MaximumWidthRequest="600">
+            <Grid ColumnDefinitions="*,36">
                 <Label Text="Explore" Style="{StaticResource PageTitle}" />
                 <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
             </Grid>
-
-            <SearchBar Placeholder="Company or symbol" IsEnabled="False"
-                       SemanticProperties.Description="Stock search is coming soon" />
-            <Border>
-                <VerticalStackLayout Style="{StaticResource EmptyState}">
-                    <Image Source="tab_explore.png" Style="{StaticResource EmptyIcon}" />
-                    <Label Text="Stock search is coming soon" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
-                    <Label Text="You’ll be able to find NSE stocks by company name or trading symbol."
-                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
-                </VerticalStackLayout>
-            </Border>
-            <Button Text="Preview stock details" Style="{StaticResource SecondaryButton}" Clicked="ShowStockDetails" />
-        </VerticalStackLayout>
-    </ScrollView>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
+                <Border Padding="10,0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                    <Entry x:Name="SearchBox" Placeholder="Company or symbol" Text="{Binding Query}"
+                           MaxLength="100" ClearButtonVisibility="WhileEditing" ReturnType="Search"
+                           ReturnCommand="{Binding SearchCommand}" Completed="DismissKeyboard" IsTextPredictionEnabled="False"
+                           IsSpellCheckEnabled="False" SemanticProperties.Description="Company name or NSE symbol" />
+                </Border>
+                <Button Grid.Column="1" Text="Search" IsEnabled="{Binding CanSearch}"
+                        Command="{Binding SearchCommand}" Clicked="DismissKeyboard" />
+            </Grid>
+            <CollectionView Grid.Row="2" ItemsSource="{Binding Results}" SelectionMode="None">
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="{StaticResource SpaceM}" Padding="0,0,0,12">
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                           SemanticProperties.Description="Searching NSE" />
+                        <Label Text="{Binding Error}" IsVisible="{Binding HasError}" TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                        <Label Text="No matches. Check the spelling or try the exact NSE symbol."
+                               IsVisible="{Binding NoMatches}" Style="{StaticResource SecondaryText}" />
+                        <Button Text="{Binding Symbol, StringFormat='Open {0} quote'}" Style="{StaticResource SecondaryButton}"
+                                IsVisible="{Binding CanOpenSymbol}" Clicked="OpenSymbol" />
+                        <Border IsVisible="{Binding ShowIntro}">
+                            <VerticalStackLayout Style="{StaticResource EmptyState}">
+                                <Image Source="tab_explore.png" Style="{StaticResource EmptyIcon}" />
+                                <Label Text="Find an NSE stock" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                                <Label Text="Search by name or partial symbol. For the most reliable match, enter the exact symbol and open its quote."
+                                       Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasResults}">
+                            <Label Text="NSE symbols" Style="{StaticResource Caption}" />
+                            <Label Grid.Column="1" Text="Last close (₹)" Style="{StaticResource Caption}" Margin="0,0,24,0" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:StockSearchResult">
+                        <Grid ColumnDefinitions="*,Auto,16" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource SpaceS}"
+                              Padding="0,12,0,0" MinimumHeightRequest="60" SemanticProperties.Hint="Open stock details">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OpenResult" CommandParameter="{Binding Symbol}" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}" LineBreakMode="CharacterWrap" />
+                            <Label Grid.Row="1" Text="{Binding LastDate, StringFormat='{}{0:dd MMM yyyy}', TargetNullValue='N/A'}"
+                                   Style="{StaticResource Caption}" />
+                            <Label Grid.Column="1" Grid.RowSpan="2" VerticalOptions="Center"
+                                   Text="{Binding LastClose, StringFormat='{}{0:N2}', TargetNullValue='N/A'}" />
+                            <Path Grid.Column="2" Grid.RowSpan="2" Data="M4,1 L10,7 L4,13" VerticalOptions="Center"
+                                  Stroke="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" StrokeThickness="2" StrokeLineCap="Round" />
+                            <BoxView Grid.Row="2" Grid.ColumnSpan="3" Margin="0,12,0,0" Style="{StaticResource Divider}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </Grid>
 </ContentPage>

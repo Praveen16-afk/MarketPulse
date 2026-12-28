@@ -20,10 +20,16 @@ public static class MauiProgram
 
 		builder.Services.AddTransient<WelcomeViewModel>();
 		builder.Services.AddTransient<WelcomePage>();
+		builder.Services.AddTransient<NseMcpService>();
+		builder.Services.AddTransient<MarketsViewModel>();
+		builder.Services.AddTransient<MarketsPage>();
+		builder.Services.AddTransient<ExploreViewModel>();
+		builder.Services.AddTransient<ExplorePage>();
+		builder.Services.AddTransient<StockDetailsViewModel>();
+		builder.Services.AddTransient<StockDetailsPage>();
 		Routing.RegisterRoute(nameof(StockDetailsPage), typeof(StockDetailsPage));
 
 #if DEBUG
-		builder.Services.AddTransient<NseMcpService>();
 		builder.Services.AddTransient<McpDiagnosticsViewModel>();
 		builder.Services.AddTransient<McpDiagnosticsPage>();
 		Routing.RegisterRoute(nameof(McpDiagnosticsPage), typeof(McpDiagnosticsPage));

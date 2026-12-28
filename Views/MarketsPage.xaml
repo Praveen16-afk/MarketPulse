@@ -1,41 +1,146 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             xmlns:models="clr-namespace:MarketPulse.Models"
              x:Class="MarketPulse.Views.MarketsPage"
-             Title="Markets"
-             Style="{StaticResource RootPage}">
-    <ScrollView Style="{StaticResource RootScroll}">
-        <VerticalStackLayout Style="{StaticResource PageStack}">
-            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
-                <Label Text="Markets" Style="{StaticResource PageTitle}" />
-                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
-            </Grid>
-
-            <Border>
-                <VerticalStackLayout Style="{StaticResource EmptyState}">
-                    <Image Source="tab_markets.png" Style="{StaticResource EmptyIcon}" />
-                    <Label Text="NSE indices" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
-                    <Label Text="Index values and daily changes will appear here."
-                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+             x:DataType="vm:MarketsViewModel"
+             Title="Markets" Style="{StaticResource RootPage}">
+    <ContentPage.Resources>
+        <Style x:Key="Segment" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </Style>
+    </ContentPage.Resources>
+    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing, Mode=OneWay}"
+                 RefreshColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}">
+        <ScrollView Style="{StaticResource RootScroll}">
+            <VerticalStackLayout Style="{StaticResource PageStack}" Padding="16,12,16,24"
+                                 Spacing="{StaticResource SpaceL}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
+                    <VerticalStackLayout Spacing="{StaticResource SpaceXS}" VerticalOptions="Center">
+                        <Label Text="MarketPulse" Style="{StaticResource PageTitle}" />
+                        <Label Text="NSE · Delayed data" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="Refresh" Command="{Binding RefreshCommand}"
+                            IsEnabled="{Binding IsIdle}" Style="{StaticResource SecondaryButton}"
+                            VerticalOptions="Center" Padding="14,8" MinimumHeightRequest="48" />
+                </Grid>
+                <Label Text="{Binding FetchLabel}" Style="{StaticResource Caption}" IsVisible="{Binding HasData}" />
+                <VerticalStackLayout IsVisible="{Binding IsLoading}" Style="{StaticResource EmptyState}">
+                    <ActivityIndicator IsRunning="{Binding IsLoading}" />
+                    <Label Text="Loading markets from NSE…" Style="{StaticResource SecondaryText}"
+                           HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
-            </Border>
-            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                <Label Text="Market movers" Style="{StaticResource Heading}" />
-                <Border>
-                    <Grid ColumnDefinitions="24,*,Auto" RowDefinitions="Auto,1,Auto"
-                          RowSpacing="{StaticResource SpaceL}" ColumnSpacing="{StaticResource SpaceS}">
-                        <Path Data="M3,18 L18,3 M6,3 H18 V15" Stroke="{AppThemeBinding Light={StaticResource PositiveLight}, Dark={StaticResource PositiveDark}}"
-                              StrokeThickness="2" StrokeLineCap="Round" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="Top gainers" />
-                        <Label Grid.Column="2" Text="No data" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                        <BoxView Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Divider}" />
-                        <Path Grid.Row="2" Data="M3,3 L18,18 M6,18 H18 V6" Stroke="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}"
-                              StrokeThickness="2" StrokeLineCap="Round" VerticalOptions="Center" />
-                        <Label Grid.Row="2" Grid.Column="1" Text="Top losers" />
-                        <Label Grid.Row="2" Grid.Column="2" Text="No data" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                    </Grid>
+                <Border IsVisible="{Binding HasError}">
+                    <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                        <Label Text="Stale data · Showing the previous fetch" IsVisible="{Binding IsStale}"
+                               TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" FontFamily="{StaticResource Semibold}" />
+                        <Label Text="{Binding Error}" />
+                        <Button Text="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SecondaryButton}" />
+                    </VerticalStackLayout>
                 </Border>
+
+                <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="{StaticResource SpaceS}">
+                    <Label Text="Indices" Style="{StaticResource Heading}" />
+                    <Label Text="{Binding IndexTime}" Style="{StaticResource Caption}" />
+                    <Label Text="No indices available" IsVisible="{Binding NoIndices}" Style="{StaticResource SecondaryText}" />
+                    <FlexLayout Direction="Row" Wrap="Wrap" Margin="-4,0"
+                                BindableLayout.ItemsSource="{Binding Indices}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:MarketIndex">
+                                <Grid FlexLayout.Basis="50%" Padding="4">
+                                    <Border Padding="10,12">
+                                        <VerticalStackLayout Spacing="{StaticResource SpaceXS}">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Caption}" />
+                                            <Label Text="{Binding Value, StringFormat='{}{0:N2}', TargetNullValue='—'}"
+                                                   FontFamily="{StaticResource Semibold}" FontSize="{StaticResource HeadingSize}" />
+                                            <Label Text="{Binding ChangeText}" FontSize="13"
+                                                   TextColor="{AppThemeBinding Light={StaticResource NeutralLight}, Dark={StaticResource NeutralDark}}">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding Direction}" Value="1">
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource PositiveLight}, Dark={StaticResource PositiveDark}}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding Direction}" Value="-1">
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="{StaticResource SpaceM}">
+                    <Label Text="Market movers" Style="{StaticResource Heading}" />
+                    <Border Padding="4" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SpaceXS}">
+                        <Button Grid.Column="0" Text="Gainers" CommandParameter="Gainers"
+                                Command="{Binding SelectMoversCommand}" Style="{StaticResource Segment}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding ShowGainers}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Grid.Column="1" Text="Losers" CommandParameter="Losers"
+                                Command="{Binding SelectMoversCommand}" Style="{StaticResource Segment}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding ShowGainers}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        </Grid>
+                    </Border>
+                    <Label Text="{Binding MoversTime}" Style="{StaticResource Caption}" />
+                    <Label Text="No movers available" IsVisible="{Binding NoMovers}" Style="{StaticResource SecondaryText}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
+                        <Label Text="All securities · Top 5" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" Text="Price (₹)   /   Change" Style="{StaticResource Caption}" />
+                    </Grid>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Movers}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:StockMover">
+                                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto"
+                                      ColumnSpacing="{StaticResource SpaceS}" Padding="0,12,0,0"
+                                      MinimumHeightRequest="48" SemanticProperties.Hint="Open stock details">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OpenMover" CommandParameter="{Binding Symbol}" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Text="{Binding Symbol}" FontFamily="{StaticResource Semibold}"
+                                           FontSize="{StaticResource CaptionSize}" LineBreakMode="CharacterWrap" />
+                                    <Label Grid.Column="1" Text="{Binding Price, StringFormat='{}{0:N2}', TargetNullValue='—'}"
+                                           FontSize="{StaticResource CaptionSize}" />
+                                    <Label Grid.Column="2" Text="{Binding PercentChange, StringFormat='{}{0:+0.00;-0.00;0.00}%'}"
+                                           FontFamily="{StaticResource Semibold}" HorizontalTextAlignment="End"
+                                           MinimumWidthRequest="68" FontSize="{StaticResource CaptionSize}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Direction}" Value="1">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource PositiveLight}, Dark={StaticResource PositiveDark}}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Direction}" Value="-1">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding CompanyName}" IsVisible="{Binding HasCompanyName}"
+                                           Style="{StaticResource Caption}" />
+                                    <BoxView Grid.Row="2" Grid.ColumnSpan="3" Margin="0,12,0,0" Style="{StaticResource Divider}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
             </VerticalStackLayout>
-        </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>
