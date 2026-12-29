@@ -11,12 +11,21 @@ public sealed partial class NseMcpService
 	private sealed record Snapshot(DateOnly Day, DateOnly? Next, DailyPrice[] Prices,
 		Dictionary<DateOnly, string> Actions, bool ActionsIncomplete);
 
-	private static readonly Dictionary<string, Snapshot> HistoryCache = new();
+	public bool HasHistory(string symbol) => Cache.Get<Snapshot>(symbol) != null;
 
-	public async Task<StockHistory> GetStockHistoryAsync(string symbol, string range, CancellationToken token)
+	internal StockHistory? CachedHistory(string symbol) => Cache.Get<Snapshot>(symbol) is { } entry
+		? new(entry.Value.Prices, null, entry.Fetched) : null;
+
+	public async Task<StockHistory> GetStockHistoryAsync(string symbol, string range, CancellationToken token,
+		bool refresh = false)
 	{
 		symbol = symbol.Trim().ToUpperInvariant();
-		var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromMinutes(330)).Date);
+		var generation = Cache.Generation;
+		var previous = Cache.Get<Snapshot>(symbol);
+		var cached = refresh ? null : previous;
+		var snapshot = cached?.Value;
+		// Keep the original window across midnight. Only an explicit refresh moves its anchor.
+		var today = snapshot?.Day ?? DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromMinutes(330)).Date);
 		var start = range switch
 		{
 			"1W" => today.AddDays(-6),
@@ -26,12 +35,6 @@ public sealed partial class NseMcpService
 			"1Y" => today.AddYears(-1),
 			_ => throw new ArgumentOutOfRangeException(nameof(range))
 		};
-
-		Snapshot? snapshot;
-		lock (HistoryCache)
-			HistoryCache.TryGetValue(symbol, out snapshot);
-		if (snapshot?.Day != today)
-			snapshot = null;
 
 		var end = snapshot == null ? today : snapshot.Next;
 		if (end >= start)
@@ -46,7 +49,7 @@ public sealed partial class NseMcpService
 				}
 
 				// Bhavcopy accepts at most three months. Follow its cursor over non-trading days.
-				while (end is DateOnly through && through >= start)
+				for (int pageNumber = 0; pageNumber < 5 && end is DateOnly through && through >= start; pageNumber++)
 				{
 					var months = through.AddMonths(-1) <= start ? 1 : through.AddMonths(-2) <= start ? 2 : 3;
 					var root = await CallAsync(new CallToolRequestParams
@@ -61,7 +64,7 @@ public sealed partial class NseMcpService
 					}, token);
 					var page = ParseHistory(root, symbol, through);
 					if (page.Length == 0)
-						break;
+						throw new InvalidDataException("NSE returned an empty history page.");
 
 					end = DateOnly.TryParseExact(Text(root, "next_end_date"), "yyyy-MM-dd",
 						CultureInfo.InvariantCulture, DateTimeStyles.None, out var next) ? next : null;
@@ -72,10 +75,9 @@ public sealed partial class NseMcpService
 					snapshot = snapshot with
 					{
 						Next = end,
-						Prices = snapshot.Prices.Concat(page).DistinctBy(p => p.Date).OrderBy(p => p.Date).ToArray()
+						Prices = snapshot.Prices.Concat(page).Where(p => p.Date >= today.AddYears(-1))
+							.DistinctBy(p => p.Date).OrderBy(p => p.Date).ToArray()
 					};
-					lock (HistoryCache)
-						HistoryCache[symbol] = snapshot;
 				}
 			}
 			finally
@@ -84,7 +86,24 @@ public sealed partial class NseMcpService
 			}
 		}
 
+		token.ThrowIfCancellationRequested();
 		var prices = snapshot!.Prices.Where(p => p.Date >= start).ToArray();
+		if (prices.Length == 0)
+			throw new InvalidDataException("No trading sessions for this period.");
+		if (refresh && previous != null)
+		{
+			var dates = prices.Select(price => price.Date).ToHashSet();
+			if (previous.Value.Prices.Any(p => p.Date >= start && !dates.Contains(p.Date)))
+				throw new InvalidDataException("NSE returned incomplete history.");
+			// A short refresh should not drop a previously retrieved longer range.
+			var older = previous.Value.Prices.Where(p => p.Date >= today.AddYears(-1) && p.Date < start).ToArray();
+			if (older.Length > 0)
+				snapshot = snapshot with { Prices = [.. older, .. prices], Next = previous.Value.Next };
+		}
+		// Extending a range with older pages does not refresh the most recent prices.
+		var fetched = cached?.Fetched ?? DateTimeOffset.UtcNow;
+		if (snapshot != cached?.Value)
+			Cache.Put(symbol, snapshot, generation, 16, fetched);
 		var notes = new List<string>();
 		if (prices.Length > 0 && (snapshot.Next == null || snapshot.Next >= start) && prices[0].Date > start)
 			notes.Add("Only part of this period is available.");
@@ -96,7 +115,7 @@ public sealed partial class NseMcpService
 			if (price.Close < prices[i - 1].Close * 0.8m && snapshot.Actions.TryGetValue(price.Date, out var action))
 				notes.Add($"{price.Date:dd MMM yyyy} · {action}");
 		}
-		return new(prices, notes.Count == 0 ? null : string.Join("\n", notes));
+		return new(prices, notes.Count == 0 ? null : string.Join("\n", notes), fetched);
 	}
 
 	internal static DailyPrice[] ParseHistory(JsonElement root, string symbol, DateOnly through)

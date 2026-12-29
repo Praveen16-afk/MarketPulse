@@ -36,21 +36,26 @@ public partial class PriceChart : ContentView
 	}
 
 	private async void ChangeRange(object? sender, EventArgs e) => await LoadAsync(((Button)sender!).Text);
-	private async void RetryHistory(object? sender, EventArgs e) => await LoadAsync(Model.Range);
+	private async void RetryHistory(object? sender, EventArgs e) =>
+		await LoadAsync(Model.RequestedRange, Model.RequestedRange == Model.Range);
+	private async void RefreshHistory(object? sender, EventArgs e) => await LoadAsync(Model.Range, true);
 
-	private async Task LoadAsync(string range)
+	private async Task LoadAsync(string range, bool refresh = false)
 	{
 		if (!Model.IsIdle)
 			return;
-		if (Model.History != null && range == Model.Range)
+		if (!refresh && Model.History != null && range == Model.Range && !Model.HasHistoryError)
 		{
 			SetWindow(-0.5, Model.History.Prices.Count);
 			return;
 		}
 		SelectButton(Ranges, range);
-		Plot.IsVisible = false;
-		await Model.LoadHistoryAsync(range);
+		var old = Model.History;
+		await Model.LoadHistoryAsync(range, refresh);
 		if (Model.History == null)
+			return;
+		SelectButton(Ranges, Model.Range);
+		if (ReferenceEquals(old, Model.History))
 			return;
 		selected = Model.History.Prices.Count - 1;
 		start = -0.5;

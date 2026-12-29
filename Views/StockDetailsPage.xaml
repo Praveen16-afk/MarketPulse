@@ -26,7 +26,7 @@
                                SemanticProperties.Description="Loading NSE quote" />
             <Border IsVisible="{Binding HasError}">
                 <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                    <Label Text="Showing the previous quote" IsVisible="{Binding IsStale}" FontFamily="{StaticResource Semibold}" />
+                    <Label Text="Stale · Showing the previous quote" IsVisible="{Binding IsStale}" FontFamily="{StaticResource Semibold}" />
                     <Label Text="{Binding Error}" TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
                     <Button Text="Retry" Command="{Binding RefreshCommand}" IsVisible="{Binding CanRetry}" />
                 </VerticalStackLayout>
@@ -48,9 +48,12 @@
                             </Label.Triggers>
                         </Label>
                         <Label Text="{Binding TimeText}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                        <views:CacheStamp Fetched="{Binding QuoteFetched}" Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
                 </Border>
-                <views:PriceChart />
+            </VerticalStackLayout>
+            <views:PriceChart IsVisible="{Binding CanShowHistory}" />
+            <VerticalStackLayout Spacing="{StaticResource SpaceL}" IsVisible="{Binding HasQuote}">
                 <Label Text="Trading summary" Style="{StaticResource Heading}" />
                 <Border>
                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"

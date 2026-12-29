@@ -1,24 +1,88 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="MarketPulse.Views.UpdatesPage"
-             Title="Updates"
-             Style="{StaticResource RootPage}">
-    <ScrollView Style="{StaticResource RootScroll}">
-        <VerticalStackLayout Style="{StaticResource PageStack}">
-            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
-                <Label Text="Updates" Style="{StaticResource PageTitle}" />
-                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
-            </Grid>
-
-            <Border>
-                <VerticalStackLayout Style="{StaticResource EmptyState}">
-                    <Image Source="tab_updates.png" Style="{StaticResource EmptyIcon}" />
-                    <Label Text="No updates yet" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
-                    <Label Text="Market news and company announcements will appear here."
-                           Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+             xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             xmlns:m="clr-namespace:MarketPulse.Models"
+             x:Class="MarketPulse.Views.UpdatesPage" x:DataType="vm:UpdatesViewModel"
+             Title="Updates" Style="{StaticResource RootPage}">
+    <Grid SafeAreaEdges="Container" BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+        <CollectionView ItemsSource="{Binding Earlier}" SelectionMode="None" MaximumWidthRequest="600">
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="16,16,16,12" Spacing="{StaticResource SpaceM}">
+                    <Grid ColumnDefinitions="*,36">
+                        <Label Text="Updates" Style="{StaticResource PageTitle}" />
+                        <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+                    </Grid>
+                    <Label Text="NSE · Delayed data · Session history only" Style="{StaticResource Caption}" />
+                    <Border>
+                        <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="Weekly recap" FontFamily="{StaticResource Semibold}" VerticalOptions="Center" />
+                                <Switch Grid.Column="1" IsToggled="{Binding Weekly}" IsEnabled="{Binding IsIdle}"
+                                        OnColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"
+                                        SemanticProperties.Description="Weekly recap" MinimumHeightRequest="48" />
+                            </Grid>
+                            <Label Text="{Binding Description}" Style="{StaticResource Caption}" />
+                            <Button Text="Generate Market Digest" Command="{Binding GenerateCommand}" IsEnabled="{Binding IsIdle}" />
+                            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+                                               SemanticProperties.Description="Generating digest" />
+                            <Label Text="{Binding Error}" IsVisible="{Binding HasError}"
+                                   TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <VerticalStackLayout IsVisible="{Binding IsEmpty}" Style="{StaticResource EmptyState}">
+                        <Image Source="tab_updates.png" Style="{StaticResource EmptyIcon}" />
+                        <Label Text="No digests yet" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                        <Label Text="Generate a digest to review it here, even if you go offline during this session."
+                               Style="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout IsVisible="{Binding HasLatest}" Spacing="{StaticResource SpaceS}">
+                        <Label Text="Latest digest" Style="{StaticResource Heading}" />
+                        <Border>
+                            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                                <Label Text="{Binding Latest.Title}" FontFamily="{StaticResource Semibold}" />
+                                <Label Text="{Binding Latest.Stamp}" Style="{StaticResource Caption}" />
+                                <Label Text="{Binding Latest.Status}" Style="{StaticResource Caption}" />
+                                <Label Text="{Binding Latest.Summary}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Latest.Highlights}" Spacing="4">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="m:DigestRow">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <Label Text="{Binding Name}" Style="{StaticResource Caption}" />
+                                                <Label Grid.Column="1" Style="{StaticResource DigestChange}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                                <Button Text="View full digest" Style="{StaticResource SecondaryButton}"
+                                        CommandParameter="{Binding Latest}" Clicked="OpenDigest" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                    <Label Text="Earlier digests" Style="{StaticResource Heading}" IsVisible="{Binding HasEarlier}" />
                 </VerticalStackLayout>
-            </Border>
-        </VerticalStackLayout>
-    </ScrollView>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:DigestEntry">
+                    <VerticalStackLayout Margin="16,0,16,12" Spacing="{StaticResource SpaceS}">
+                        <Label Text="{Binding Date}" IsVisible="{Binding StartsDate}" Style="{StaticResource Caption}" />
+                        <Border>
+                            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                                <Label Text="{Binding Digest.Status}" Style="{StaticResource Caption}" />
+                                <Label Text="{Binding Digest.Summary}" />
+                                <Button Style="{StaticResource SecondaryButton}" CommandParameter="{Binding Digest}" Clicked="OpenDigest">
+                                    <Button.Text>
+                                        <MultiBinding StringFormat="{}{0} · {1}">
+                                            <Binding Path="Digest.Title" />
+                                            <Binding Path="Digest.Time" />
+                                        </MultiBinding>
+                                    </Button.Text>
+                                </Button>
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

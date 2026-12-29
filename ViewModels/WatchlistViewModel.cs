@@ -5,8 +5,10 @@ using MarketPulse.Services;
 
 namespace MarketPulse.ViewModels;
 
-public sealed record WatchlistRow(WatchlistItem Item, ClosingQuote? Quote)
+public sealed record WatchlistRow(WatchlistItem Item, Cached<ClosingQuote>? Snapshot)
 {
+	public ClosingQuote? Quote => Snapshot?.Value;
+	public DateTimeOffset? Fetched => Snapshot?.Fetched;
 	public string Symbol => Item.Symbol;
 	public bool HasName => !string.IsNullOrWhiteSpace(Item.CompanyName);
 	public string TradingDay => Quote?.Date.ToString("dd MMM yyyy") ?? "Close unavailable";
@@ -19,7 +21,6 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 {
 	private readonly WatchlistDatabase database;
 	private readonly NseMcpService service;
-	private readonly Dictionary<string, ClosingQuote> quotes = new();
 	private readonly HashSet<string> requested = [];
 	private CancellationTokenSource? pending;
 	private bool loaded;
@@ -29,6 +30,7 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 	{
 		this.database = database;
 		this.service = service;
+		service.Cache.Cleared += OnCacheCleared;
 		RefreshCommand = new Command(async () => await LoadAsync(true));
 	}
 
@@ -42,11 +44,20 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 	public string? Error { get; private set; }
 	public bool HasError => Error != null;
 
+	private void OnCacheCleared(object? sender, EventArgs e)
+	{
+		Cancel();
+		Rows = Rows.Select(row => row with { Snapshot = null }).ToArray();
+		Error = HasRows ? "Market cache cleared. Pull to refresh." : null;
+		Notify();
+	}
+
 	public async Task LoadAsync(bool refresh = false)
 	{
 		if (pending != null || removing)
 			return;
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+		var generation = service.Cache.Generation;
 		pending = timeout;
 		IsRefreshing = refresh;
 		Notify();
@@ -54,11 +65,12 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 		{
 			var items = await database.GetAllAsync();
 			timeout.Token.ThrowIfCancellationRequested();
-			Rows = items.Select(item => new WatchlistRow(item, quotes.GetValueOrDefault(item.Symbol))).ToArray();
+			Rows = items.Select(item => new WatchlistRow(item, service.Cache.Get<ClosingQuote>(item.Symbol))).ToArray();
 			loaded = true;
 			var symbols = items.Select(item => item.Symbol).ToHashSet();
 			requested.IntersectWith(symbols);
-			var needed = symbols.Where(s => refresh || !requested.Contains(s)).ToArray();
+			var needed = Rows.Where(row => refresh || (row.Quote == null && !requested.Contains(row.Symbol)))
+				.Select(row => row.Symbol).ToArray();
 			if (needed.Length == 0)
 			{
 				if (IsEmpty) Error = null;
@@ -71,21 +83,29 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 			requested.UnionWith(needed);
 			var data = await service.GetClosingQuotesAsync(needed, timeout.Token);
 			timeout.Token.ThrowIfCancellationRequested();
-			foreach (var quote in data)
-				if (!quotes.TryGetValue(quote.Symbol, out var old) || quote.Date >= old.Date)
-					quotes[quote.Symbol] = quote;
-			Rows = Rows.Select(row => row with { Quote = quotes.GetValueOrDefault(row.Symbol) }).ToArray();
-			if (data.Where(q => q.Close != null).Select(q => q.Symbol).Distinct().Count() < needed.Length
-				|| Rows.Any(r => r.Quote?.Close == null))
-				Error = "Some closes are unavailable or out of date. Pull to retry.";
+			var next = data.Where(q => q.Close > 0).GroupBy(q => q.Symbol)
+				.ToDictionary(g => g.Key, g => g.OrderByDescending(q => q.Date).First());
+			var updated = 0;
+			Rows = Rows.Select(row =>
+			{
+				if (!next.TryGetValue(row.Symbol, out var quote) || quote.Date < row.Quote?.Date)
+					return row;
+				updated++;
+				return row with { Snapshot = service.Cache.Put(row.Symbol, quote, generation, 256) };
+			}).ToArray();
+			if (updated < needed.Length || Rows.Any(r => r.Quote == null))
+				Error = "Some closes are stale or unavailable. Pull to retry.";
 		}
 		catch (Exception ex)
 		{
+			if (generation != service.Cache.Generation)
+				return;
 			Error = ex switch
 			{
 				SQLite.SQLiteException or IOException => "Couldn’t read your watchlist. Pull to retry.",
-				TimeoutException or OperationCanceledException => "Refresh interrupted. Pull to retry.",
-				_ => "Couldn’t update NSE closes. Previous prices may be out of date."
+				TimeoutException or OperationCanceledException => "Refresh interrupted. Cached closes may be stale.",
+				_ => Rows.Any(row => row.Quote != null) ? "Couldn’t update NSE closes. Cached prices may be stale."
+					: "NSE closes unavailable. Your saved stocks are still here."
 			};
 		}
 		finally
@@ -106,7 +126,6 @@ public sealed class WatchlistViewModel : INotifyPropertyChanged
 			await database.RemoveAsync(symbol);
 			Rows = Rows.Where(row => row.Symbol != symbol).ToArray();
 			requested.Remove(symbol);
-			quotes.Remove(symbol);
 			if (IsEmpty) Error = null;
 		}
 		catch (Exception)

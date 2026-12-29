@@ -8,7 +8,13 @@ public partial class AppShell : Shell
 	public AppShell()
 	{
 		InitializeComponent();
-		if (Preferences.Default.Get(WelcomeCompleted, false))
+		if (MainActivity.OpeningReminder)
+		{
+			// A cold reminder tap must not first visit Markets and trigger its foreground fetch.
+			MainTabs.CurrentItem = MainTabs.Items.First(tab => tab.Items.Any(page => page.Route == "Updates"));
+			CurrentItem = MainTabs;
+		}
+		else if (Preferences.Default.Get(WelcomeCompleted, false))
 			CurrentItem = MainTabs;
 	}
 

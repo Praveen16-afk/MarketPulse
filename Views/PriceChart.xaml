@@ -2,6 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:MarketPulse.ViewModels"
+             xmlns:views="clr-namespace:MarketPulse.Views"
              xmlns:charts="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCore.SkiaSharpView.Maui"
              x:Class="MarketPulse.Views.PriceChart" x:DataType="vm:StockDetailsViewModel">
     <ContentView.Resources>
@@ -23,7 +24,12 @@
         <Button x:Name="OpenButton" Text="View price history" Style="{StaticResource SecondaryButton}"
                 IsEnabled="{Binding IsIdle}" Clicked="OpenChart" />
         <VerticalStackLayout x:Name="Panel" IsVisible="False" Spacing="{StaticResource SpaceS}">
-            <Label Text="Price history" Style="{StaticResource Heading}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="Price history" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="Refresh history" Clicked="RefreshHistory"
+                        Style="{StaticResource SecondaryButton}" IsEnabled="{Binding IsIdle}" Padding="10,6"
+                        FontSize="{StaticResource CaptionSize}" />
+            </Grid>
             <Border Padding="8,10">
                 <VerticalStackLayout Spacing="{StaticResource SpaceS}">
                     <Grid x:Name="Types" ColumnDefinitions="*,*" ColumnSpacing="4">
@@ -46,6 +52,8 @@
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="Plot" IsVisible="False" Spacing="{StaticResource SpaceS}">
                         <Label x:Name="Period" Style="{StaticResource Caption}" Margin="4,0" />
+                        <views:CacheStamp Historical="True" Fetched="{Binding HistoryFetched}"
+                                          Style="{StaticResource Caption}" Margin="4,0" />
                         <Grid HeightRequest="218">
                             <charts:CartesianChart x:Name="Chart" InputTransparent="True" TooltipPosition="Hidden"
                                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardLight}, Dark={StaticResource CardDark}}"

@@ -6,8 +6,9 @@ using ModelContextProtocol.Protocol;
 
 namespace MarketPulse.Services;
 
-public sealed partial class NseMcpService
+public sealed partial class NseMcpService(MarketCache cache)
 {
+	internal MarketCache Cache { get; } = cache;
 	private McpClient? client;
 	private HttpClientTransport? transport;
 	private bool intraday;
