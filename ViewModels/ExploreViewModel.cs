@@ -18,6 +18,7 @@ public sealed class ExploreViewModel : INotifyPropertyChanged
 	{
 		this.watchlist = watchlist;
 		this.service = service;
+		service.Cache.Cleared += OnCacheCleared;
 		SearchCommand = new Command(async () => await SearchAsync());
 	}
 
@@ -53,6 +54,15 @@ public sealed class ExploreViewModel : INotifyPropertyChanged
 			Results = [];
 			Notify();
 		}
+	}
+
+	private void OnCacheCleared(object? sender, EventArgs e)
+	{
+		Cancel();
+		Results = [];
+		searched = false;
+		Error = null;
+		Notify();
 	}
 
 	public async Task UpdateBookmarksAsync()

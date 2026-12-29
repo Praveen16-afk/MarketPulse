@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:MarketPulse.ViewModels"
              xmlns:models="clr-namespace:MarketPulse.Models"
+             xmlns:views="clr-namespace:MarketPulse.Views"
              x:Class="MarketPulse.Views.MarketsPage"
              x:DataType="vm:MarketsViewModel"
              Title="Markets" Style="{StaticResource RootPage}">
@@ -29,7 +30,6 @@
                             IsEnabled="{Binding IsIdle}" Style="{StaticResource SecondaryButton}"
                             VerticalOptions="Center" Padding="14,8" MinimumHeightRequest="48" />
                 </Grid>
-                <Label Text="{Binding FetchLabel}" Style="{StaticResource Caption}" IsVisible="{Binding HasData}" />
                 <VerticalStackLayout IsVisible="{Binding IsLoading}" Style="{StaticResource EmptyState}">
                     <ActivityIndicator IsRunning="{Binding IsLoading}" />
                     <Label Text="Loading markets from NSE…" Style="{StaticResource SecondaryText}"
@@ -37,7 +37,7 @@
                 </VerticalStackLayout>
                 <Border IsVisible="{Binding HasError}">
                     <VerticalStackLayout Spacing="{StaticResource SpaceS}">
-                        <Label Text="Stale data · Showing the previous fetch" IsVisible="{Binding IsStale}"
+                        <Label Text="Some data is stale" IsVisible="{Binding IsStale}"
                                TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" FontFamily="{StaticResource Semibold}" />
                         <Label Text="{Binding Error}" />
                         <Button Text="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SecondaryButton}" />
@@ -47,6 +47,7 @@
                 <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="{StaticResource SpaceS}">
                     <Label Text="Indices" Style="{StaticResource Heading}" />
                     <Label Text="{Binding IndexTime}" Style="{StaticResource Caption}" />
+                    <views:CacheStamp Fetched="{Binding IndexFetched}" Style="{StaticResource Caption}" />
                     <Label Text="No indices available" IsVisible="{Binding NoIndices}" Style="{StaticResource SecondaryText}" />
                     <FlexLayout Direction="Row" Wrap="Wrap" Margin="-4,0"
                                 BindableLayout.ItemsSource="{Binding Indices}">
@@ -102,6 +103,7 @@
                         </Grid>
                     </Border>
                     <Label Text="{Binding MoversTime}" Style="{StaticResource Caption}" />
+                    <views:CacheStamp Fetched="{Binding MoversFetched}" Style="{StaticResource Caption}" />
                     <Label Text="No movers available" IsVisible="{Binding NoMovers}" Style="{StaticResource SecondaryText}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
                         <Label Text="All securities · Top 5" Style="{StaticResource Caption}" />

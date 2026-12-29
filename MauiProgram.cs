@@ -26,6 +26,14 @@ public static class MauiProgram
 		builder.Services.AddTransient<WelcomeViewModel>();
 		builder.Services.AddTransient<WelcomePage>();
 		builder.Services.AddTransient<NseMcpService>();
+		builder.Services.AddSingleton<MarketCache>();
+		builder.Services.AddSingleton<MarketDigestService>();
+		builder.Services.AddSingleton<MarketNotifications>();
+		builder.Services.AddTransient<UpdatesViewModel>();
+		builder.Services.AddTransient<UpdatesPage>();
+		builder.Services.AddTransient<DigestDetailsPage>();
+		Routing.RegisterRoute(nameof(DigestDetailsPage), typeof(DigestDetailsPage));
+		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddSingleton<WatchlistDatabase>();
 		builder.Services.AddTransient<WatchlistViewModel>();
 		builder.Services.AddTransient<WatchlistPage>();

@@ -37,17 +37,21 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 	public bool HasBookmarkError => BookmarkError != null;
 	public string Symbol { get; private set; } = "";
 	public StockQuote? Quote { get; private set; }
+	public DateTimeOffset? QuoteFetched { get; private set; }
+	public bool CanShowHistory => HasQuote || History != null || service.HasHistory(Symbol);
 	public bool HasQuote => Quote != null;
 	public bool IsBusy => pending != null;
 	public bool IsIdle => !IsBusy && !LoadingHistory;
 	public bool LoadingHistory => historyRequest != null;
 	public StockHistory? History { get; private set; }
 	public string Range { get; private set; } = "1M";
+	public string RequestedRange { get; private set; } = "1M";
+	public DateTimeOffset? HistoryFetched => History?.Fetched;
 	public string? HistoryError { get; private set; }
 	public bool HasHistoryError => HistoryError != null;
 	public string? Error { get; private set; }
 	public bool HasError => Error != null;
-	public bool CanRetry => HasError && !NotFound && IsIdle;
+	public bool CanRetry => HasError && (!NotFound || HasQuote) && IsIdle;
 	public bool NotFound { get; private set; }
 	public bool IsStale => HasError && HasQuote;
 
@@ -73,6 +77,13 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 		requested = true;
 		Symbol = symbol.Trim().ToUpperInvariant();
 		companyName = name;
+		if (service.Cache.Get<StockQuote>(Symbol) is { } cached)
+		{
+			Quote = cached.Value;
+			QuoteFetched = cached.Fetched;
+			Notify();
+			return ReadBookmarkAsync();
+		}
 		return Task.WhenAll(ReadBookmarkAsync(), RefreshAsync());
 	}
 
@@ -139,6 +150,7 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 			return;
 
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		var generation = service.Cache.Generation;
 		pending = timeout;
 		cancelled = false;
 		NotFound = false;
@@ -153,8 +165,14 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 				NotFound = true;
 				Error = $"NSE couldn’t find {Symbol}. Go back and check the symbol.";
 			}
+			else if (quote.Price is not > 0 || quote.SourceTime < Quote?.SourceTime)
+				Error = "NSE didn’t return a usable price. Try again.";
 			else
-				Quote = quote;
+			{
+				var cached = service.Cache.Put(Symbol, quote, generation, 128);
+				Quote = cached.Value;
+				QuoteFetched = cached.Fetched;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -175,26 +193,28 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 		}
 	}
 
-	public async Task LoadHistoryAsync(string range)
+	public async Task LoadHistoryAsync(string range, bool refresh)
 	{
-		if (!IsIdle || !HasQuote || (range == Range && History != null))
+		if (!IsIdle || !CanShowHistory)
 			return;
 
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
 		historyRequest = timeout;
 		cancelled = false;
-		Range = range;
-		History = null;
+		RequestedRange = range;
 		HistoryError = null;
 		Notify();
 		try
 		{
-			var history = await service.GetStockHistoryAsync(Symbol, range, timeout.Token);
+			var history = await service.GetStockHistoryAsync(Symbol, range, timeout.Token, refresh);
 			timeout.Token.ThrowIfCancellationRequested();
 			if (history.Prices.Count == 0)
 				HistoryError = "No NSE trading sessions available for this period.";
 			else
+			{
 				History = history;
+				Range = range;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -203,11 +223,14 @@ public sealed class StockDetailsViewModel : INotifyPropertyChanged
 				OperationCanceledException when cancelled => "History request cancelled.",
 				OperationCanceledException or TimeoutException => "NSE history took too long to load.",
 				ArgumentOutOfRangeException => "This period is unavailable. Select a shorter range.",
+				InvalidDataException => "No usable history for this period. Try again or choose another range.",
 				HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } =>
 					"NSE request limit reached. Wait before retrying.",
 				HttpRequestException => "Couldn’t reach NSE. Check your connection.",
 				_ => "History unavailable. Retry or select a shorter range."
 			};
+			if (History != null)
+				HistoryError += $" Showing the previous {Range} chart. It may be stale.";
 		}
 		finally
 		{

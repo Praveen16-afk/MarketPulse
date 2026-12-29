@@ -21,6 +21,41 @@
                 </Border>
             </VerticalStackLayout>
             <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Label Text="Notifications" Style="{StaticResource Heading}" />
+                <Border>
+                    <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Text="Market reminders" FontFamily="{StaticResource Semibold}" VerticalOptions="Center" />
+                            <Switch x:Name="Master" Grid.Column="1" MinimumHeightRequest="48"
+                                    OnColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"
+                                    SemanticProperties.Description="Enable market reminders" />
+                        </Grid>
+                        <Label Text="Reminders use IST. Android may delay delivery. Open Updates to request market data."
+                               Style="{StaticResource Caption}" />
+                        <Label x:Name="Notice" IsVisible="False" Style="{StaticResource SecondaryText}" />
+                        <Button x:Name="SystemSettings" Text="Open Android settings" IsVisible="False"
+                                Style="{StaticResource SecondaryButton}" />
+                        <VerticalStackLayout x:Name="Options" IsVisible="False" Spacing="{StaticResource SpaceS}">
+                            <Label Text="Monday to Friday" FontFamily="{StaticResource Semibold}" />
+                            <VerticalStackLayout x:Name="SlotRows" />
+                            <Button x:Name="SendTest" Text="Send test notification" Style="{StaticResource SecondaryButton}" />
+                            <Button x:Name="WorkerTest" IsVisible="False" Text="Test worker in 20 seconds" Style="{StaticResource SecondaryButton}" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                <Label Text="Market data" Style="{StaticResource Heading}" />
+                <Border>
+                    <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                        <Label Text="Prices, charts and digests stay in memory until the app closes. Clearing them keeps your saved stocks."
+                               Style="{StaticResource SecondaryText}" />
+                        <Button x:Name="ClearButton" Text="Clear Cache" Style="{StaticResource SecondaryButton}" />
+                        <Label x:Name="CacheStatus" IsVisible="False" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
                 <Label Text="About" Style="{StaticResource Heading}" />
                 <Border>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
