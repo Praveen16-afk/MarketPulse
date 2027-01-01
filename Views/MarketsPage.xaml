@@ -19,7 +19,7 @@
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing, Mode=OneWay}"
                  RefreshColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}">
         <ScrollView Style="{StaticResource RootScroll}">
-            <VerticalStackLayout Style="{StaticResource PageStack}" Padding="16,12,16,24"
+            <VerticalStackLayout Style="{StaticResource PageStack}"
                                  Spacing="{StaticResource SpaceL}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
                     <VerticalStackLayout Spacing="{StaticResource SpaceXS}" VerticalOptions="Center">
@@ -31,7 +31,7 @@
                             VerticalOptions="Center" Padding="14,8" MinimumHeightRequest="48" />
                 </Grid>
                 <VerticalStackLayout IsVisible="{Binding IsLoading}" Style="{StaticResource EmptyState}">
-                    <ActivityIndicator IsRunning="{Binding IsLoading}" />
+                    <ActivityIndicator IsRunning="{Binding IsLoading}" SemanticProperties.Description="Loading NSE markets" />
                     <Label Text="Loading markets from NSE…" Style="{StaticResource SecondaryText}"
                            HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
@@ -39,7 +39,7 @@
                     <VerticalStackLayout Spacing="{StaticResource SpaceS}">
                         <Label Text="Some data is stale" IsVisible="{Binding IsStale}"
                                TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" FontFamily="{StaticResource Semibold}" />
-                        <Label Text="{Binding Error}" />
+                        <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" />
                         <Button Text="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SecondaryButton}" />
                     </VerticalStackLayout>
                 </Border>
@@ -59,7 +59,7 @@
                                             <Label Text="{Binding Name}" Style="{StaticResource Caption}" />
                                             <Label Text="{Binding Value, StringFormat='{}{0:N2}', TargetNullValue='—'}"
                                                    FontFamily="{StaticResource Semibold}" FontSize="{StaticResource HeadingSize}" />
-                                            <Label Text="{Binding ChangeText}" FontSize="13"
+                                            <Label Text="{Binding ChangeText}" FontSize="{StaticResource CaptionSize}"
                                                    TextColor="{AppThemeBinding Light={StaticResource NeutralLight}, Dark={StaticResource NeutralDark}}">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding Direction}" Value="1">

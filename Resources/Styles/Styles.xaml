@@ -58,6 +58,9 @@
     <Style TargetType="Label" x:Key="Caption" BasedOn="{StaticResource SecondaryText}">
         <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
     </Style>
+    <Style TargetType="Label" x:Key="ErrorText" BasedOn="{StaticResource Body}">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+    </Style>
     <Style TargetType="Label" x:Key="Heading" BasedOn="{StaticResource Body}">
         <Setter Property="FontFamily" Value="{StaticResource Semibold}" />
         <Setter Property="FontSize" Value="{StaticResource HeadingSize}" />
@@ -83,6 +86,7 @@
     </Style>
 
     <Style TargetType="Button" x:Key="PrimaryButton">
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="FontFamily" Value="{StaticResource Semibold}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />

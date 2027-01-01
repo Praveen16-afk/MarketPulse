@@ -5,6 +5,47 @@
 
 # dotenv files
 .env
+.env.*
+!.env.example
+
+# MarketPulse Android packages, app data and local signing material
+*.apk
+*.aab
+*.apks
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pkcs12
+*.pem
+*.key
+*.snk
+*.keystore.*
+*.jks.*
+*signing*.properties
+*signing*.props
+*signing*.targets
+key.properties
+local.properties
+*.local.json
+*.local.props
+secrets.json
+secrets/
+*.db
+*.db3
+*.sqlite
+*.sqlite3
+*.db-*
+*.db3-*
+*.sqlite-*
+*.sqlite3-*
+*.dmp
+*.hprof
+.codex/
+.agents/
+.scratch/
+*.scratch.*
+implementation-notes*.md
 
 # User-specific files
 *.rsuser
@@ -386,10 +427,6 @@ FodyWeavers.xsd
 
 # VS Code files for those working on multiple tools
 .vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 *.code-workspace
 
 # Local History for Visual Studio Code

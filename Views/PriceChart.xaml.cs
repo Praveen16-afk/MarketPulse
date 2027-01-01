@@ -21,11 +21,16 @@ public partial class PriceChart : ContentView
 		CursorLayer.HandlerChanged += AttachTouch;
 		CursorLayer.HandlerChanging += DetachTouch;
 		Chart.UpdateFinished += _ => Dispatcher.Dispatch(CursorLayer.Invalidate);
-		Loaded += (_, _) => Application.Current!.RequestedThemeChanged += ThemeChanged;
+		Loaded += (_, _) =>
+		{
+			Application.Current!.RequestedThemeChanged -= ThemeChanged;
+			Application.Current.RequestedThemeChanged += ThemeChanged;
+			if (Plot.IsVisible) Render();
+		};
 		Unloaded += (_, _) => Application.Current!.RequestedThemeChanged -= ThemeChanged;
 	}
 
-	private void ThemeChanged(object? sender, AppThemeChangedEventArgs e) => Render();
+	private void ThemeChanged(object? sender, AppThemeChangedEventArgs e) => Dispatcher.Dispatch(Render);
 
 	private async void OpenChart(object? sender, EventArgs e)
 	{

@@ -11,39 +11,90 @@ public sealed partial class NseMcpService(MarketCache cache)
 	internal MarketCache Cache { get; } = cache;
 	private McpClient? client;
 	private HttpClientTransport? transport;
-	private bool intraday;
 	private const string StockQuoteTool = "cm_get_stock_quote";
 	private const string BulkQuoteTool = "get_bulk_quote";
+#if DEBUG
+	private bool intraday;
 	private string QuoteTool => intraday ? StockQuoteTool : BulkQuoteTool;
 
 	public bool CanQuote { get; private set; }
+#endif
+
+	// Reuse connections without sharing cookies or following redirects away from NSE.
+	private static readonly HttpClient http = new(new HttpClientHandler
+	{
+		AllowAutoRedirect = false,
+		UseCookies = false
+	});
+
+	// A worker-only process has no foreground window. There is no background NSE opt-in.
+	private static readonly object requestGate = new();
+	private static CancellationTokenSource? foreground;
+
+	internal static void SetForeground(bool visible)
+	{
+		CancellationTokenSource? old;
+		lock (requestGate)
+		{
+			if (visible == (foreground != null)) return;
+			old = foreground;
+			foreground = visible ? new() : null;
+		}
+		old?.Cancel();
+		old?.Dispose();
+	}
+
+	internal static void CancelActiveRequests()
+	{
+		CancellationTokenSource? old;
+		lock (requestGate)
+		{
+			old = foreground;
+			if (old != null) foreground = new();
+		}
+		old?.Cancel();
+		old?.Dispose();
+	}
+
+	private static CancellationTokenSource Request(CancellationToken token)
+	{
+		token.ThrowIfCancellationRequested();
+		lock (requestGate)
+			return foreground == null ? throw new OperationCanceledException("MarketPulse is in the background.")
+				: CancellationTokenSource.CreateLinkedTokenSource(token, foreground.Token);
+	}
 
 	public async Task<string> ConnectAsync(bool useIntraday, CancellationToken token)
 	{
 		await DisconnectAsync();
+		using var request = Request(token);
+#if DEBUG
 		intraday = useIntraday;
+#endif
 		transport = new HttpClientTransport(new HttpClientTransportOptions
 		{
-			Endpoint = new Uri(intraday
+			Endpoint = new Uri(useIntraday
 				? "https://mcp.nseindia.in/cmmkt/mcp"
 				: "https://mcp.nseindia.in/bhavcopy/cm/mcp"),
 			TransportMode = HttpTransportMode.StreamableHttp,
 			EnableStandaloneGetStream = false,
 			MaxReconnectionAttempts = 0
-		});
+		}, http, loggerFactory: null, ownsHttpClient: false);
 
 		client = await McpClient.CreateAsync(transport, new McpClientOptions
 		{
-			ClientInfo = new() { Name = "MarketPulse", Version = "1.0" },
+			ClientInfo = new() { Name = "MarketPulse", Version = AppInfo.Current.VersionString },
 			ProtocolVersion = "2025-11-25"
-		}, cancellationToken: token);
+		}, cancellationToken: request.Token);
 		return client.ServerInfo?.Name ?? "NSE MCP";
 	}
 
+#if DEBUG
 	public async Task<string[]> DiscoverAsync(CancellationToken token)
 	{
 		CanQuote = false;
-		var tools = await Client.ListToolsAsync(cancellationToken: token);
+		using var request = Request(token);
+		var tools = await Client.ListToolsAsync(cancellationToken: request.Token);
 		// Only enable the verified read-only request for the selected server.
 		var quote = tools.FirstOrDefault(tool => tool.Name == QuoteTool);
 		CanQuote = quote != null &&
@@ -75,13 +126,15 @@ public sealed partial class NseMcpService(MarketCache cache)
 		return text;
 	}
 
+#endif
 	private async Task<JsonElement> CallAsync(CallToolRequestParams request, CancellationToken token)
 	{
-		var result = await Client.CallToolAsync(request, cancellationToken: token);
+		using var active = Request(token);
+		var result = await Client.CallToolAsync(request, cancellationToken: active.Token);
 		var text = result.StructuredContent?.GetRawText()
 			?? result.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text;
 		if (result.IsError == true || string.IsNullOrWhiteSpace(text))
-			throw new InvalidDataException(string.IsNullOrWhiteSpace(text) ? "NSE returned no data." : text);
+			throw new InvalidDataException("NSE returned no usable data.");
 
 		return JsonElement.Parse(text);
 	}
@@ -310,6 +363,7 @@ public sealed partial class NseMcpService(MarketCache cache)
 		DateTimeOffset.TryParseExact(Text(row, name) + " +05:30", format + " zzz",
 			CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
 
+#if DEBUG
 	private static bool HasQuote(JsonElement root, bool intraday)
 	{
 		if (root.ValueKind != JsonValueKind.Object ||
@@ -329,11 +383,14 @@ public sealed partial class NseMcpService(MarketCache cache)
 			price.ValueKind == JsonValueKind.Number;
 	}
 
+#endif
 	private McpClient Client => client ?? throw new InvalidOperationException("Test the connection first.");
 
 	public async Task DisconnectAsync()
 	{
+#if DEBUG
 		CanQuote = false;
+#endif
 		await using var previousTransport = transport;
 		await using var previousClient = client;
 		client = null;

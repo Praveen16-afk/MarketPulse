@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content;
+using Android.Runtime;
 using AndroidX.Core.App;
 using AndroidX.Work;
 using Java.Util.Concurrent;
@@ -16,6 +17,8 @@ public sealed class MarketNotifications(MarketDigestService digests)
 	private const string Daily = "market-daily", Evening = "market-evening", Weekly = "market-weekly";
 	private const string Prefix = "market-reminder-";
 	private const string EnabledKey = Prefix + "enabled";
+	private const string MasterKey = Prefix + "scheduling";
+	private const string GenerationKey = Prefix + "generation";
 	private const int ReminderId = 510, TestId = 511;
 	private readonly object gate = new();
 	private static Context Context => Application.Context;
@@ -23,6 +26,11 @@ public sealed class MarketNotifications(MarketDigestService digests)
 	private static WorkManager Work => WorkManager.GetInstance(Context);
 
 	public bool Enabled => Preferences.Default.Get(EnabledKey, false);
+	public bool Scheduling => Preferences.Default.Get(MasterKey, false);
+	internal static bool CanSchedule => Preferences.Default.Get(MasterKey, false) &&
+		Preferences.Default.Get(EnabledKey, false);
+	private static string Generation(DigestType type) => Preferences.Default.Get(GenerationKey, "0") + "/" +
+		Preferences.Default.Get(GenerationKey + type, "0");
 	public bool Allowed => (!OperatingSystem.IsAndroidVersionAtLeast(33) ||
 		Context.CheckSelfPermission(Android.Manifest.Permission.PostNotifications) == Android.Content.PM.Permission.Granted)
 		&& NotificationManagerCompat.From(Context)?.AreNotificationsEnabled() == true;
@@ -38,19 +46,50 @@ public sealed class MarketNotifications(MarketDigestService digests)
 		]);
 	}
 
+	public static void OpenSettings()
+	{
+		if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+		{
+			AppInfo.ShowSettingsUI();
+			return;
+		}
+		var intent = new Intent(Android.Provider.Settings.ActionAppNotificationSettings);
+		intent.PutExtra(Android.Provider.Settings.ExtraAppPackage, Context.PackageName);
+		intent.AddFlags(ActivityFlags.NewTask);
+		Context.StartActivity(intent);
+	}
+
+	public void SetScheduling(bool enabled, bool stopAll = false)
+	{
+		lock (gate)
+		{
+			Preferences.Default.Set(MasterKey, enabled);
+			if (stopAll) Preferences.Default.Set(EnabledKey, false);
+			if (enabled) Reconcile();
+			else
+			{
+				NseMcpService.CancelActiveRequests();
+				CancelWork();
+			}
+		}
+	}
+
+	private static void CancelWork()
+	{
+		// Invalidate workers already past their first check, even across a fast off/on toggle.
+		Preferences.Default.Set(GenerationKey, Guid.NewGuid().ToString());
+		Work.CancelAllWorkByTag(Prefix);
+		Manager.Cancel(ReminderId);
+		Manager.Cancel(TestId);
+	}
+
 	public void Enable(bool enable)
 	{
 		lock (gate)
 		{
 			Preferences.Default.Set(EnabledKey, enable && Allowed);
-			if (!Enabled)
-			{
-				Work.CancelAllWorkByTag(Prefix);
-				Manager.Cancel(ReminderId);
-				Manager.Cancel(TestId);
-				return;
-			}
-			Reconcile();
+			if (Enabled) Reconcile();
+			else CancelWork();
 		}
 	}
 
@@ -58,8 +97,13 @@ public sealed class MarketNotifications(MarketDigestService digests)
 	{
 		lock (gate)
 		{
-			if (!Enabled) return;
-			if (!Allowed) { Enable(false); return; }
+			if (Enabled && !Allowed) { Enable(false); return; }
+			if (!CanSchedule)
+			{
+				// Older versions had just one opt-in. Retire their requests once on upgrade.
+				if (!Preferences.Default.ContainsKey(GenerationKey)) CancelWork();
+				return;
+			}
 			Channels();
 			foreach (var slot in ReminderSchedule.Slots.Where(Selected))
 				Queue(slot, ReminderSchedule.Next(slot, DateTimeOffset.UtcNow));
@@ -72,23 +116,29 @@ public sealed class MarketNotifications(MarketDigestService digests)
 		{
 			Preferences.Default.Set(Prefix + slot.Type, selected);
 			if (!selected)
+			{
+				Preferences.Default.Set(GenerationKey + slot.Type, Guid.NewGuid().ToString());
 				Work.CancelAllWorkByTag(Prefix + slot.Type);
-			else if (Enabled && Allowed)
+			}
+			else if (CanSchedule && Allowed)
 				Queue(slot, ReminderSchedule.Next(slot, DateTimeOffset.UtcNow));
 		}
 	}
 
 	[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(MarketDigestWorker))]
-	private static IOperation Queue(DigestSchedule? slot, DateTimeOffset due)
+	private IOperation? Queue(DigestSchedule? slot, DateTimeOffset due)
 	{
+		if (!CanSchedule || !Allowed || (slot != null && !Selected(slot))) return null;
 		var key = Prefix + (slot?.Type.ToString() ?? "debug");
 		var millis = due.ToUnixTimeMilliseconds();
 		var input = new AndroidX.Work.Data.Builder();
 		input.PutLong("due", millis);
+		input.PutString("generation", Generation(slot?.Type ?? DigestType.Manual));
 		input.PutInt("type", (int)(slot?.Type ?? DigestType.Manual));
 		var builder = new OneTimeWorkRequest.Builder(Java.Lang.Class.FromType(typeof(MarketDigestWorker)));
 		builder.AddTag(Prefix);
 		builder.AddTag(key);
+		builder.AddTag($"due:{millis}");
 		builder.SetInputData(input.Build());
 		builder.SetInitialDelay(Math.Max(0, millis - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()), TimeUnit.Milliseconds!);
 		builder.SetBackoffCriteria(BackoffPolicy.Exponential!, 30, TimeUnit.Seconds!);
@@ -98,21 +148,22 @@ public sealed class MarketNotifications(MarketDigestService digests)
 	}
 
 #if DEBUG
-	public void QueueTest()
+	public bool QueueTest()
 	{
 		lock (gate)
-			if (Enabled && Allowed) Queue(null, DateTimeOffset.UtcNow.AddSeconds(20));
+			return Queue(null, DateTimeOffset.UtcNow.AddSeconds(20)) != null;
 	}
 #endif
 
-	internal void Run(DigestType type, long scheduled)
+	internal void Run(DigestType type, long scheduled, string? generation, Func<bool> stopped)
 	{
+		bool Cancelled() => !ReminderSchedule.CanRun(stopped(), CanSchedule, generation, Generation(type));
 		var due = DateTimeOffset.FromUnixTimeMilliseconds(scheduled);
 		var slot = ReminderSchedule.Slots.FirstOrDefault(s => s.Type == type);
 		IOperation? next = null;
 		lock (gate)
 		{
-			if (!Enabled) return;
+			if (Cancelled()) return;
 			if (!Allowed) { Enable(false); return; }
 			if (slot != null)
 			{
@@ -131,18 +182,37 @@ public sealed class MarketNotifications(MarketDigestService digests)
 		next?.Result.Get(10, TimeUnit.Seconds!);
 		lock (gate)
 		{
-			if (!Enabled || !Allowed) return;
+			if (Cancelled() || !Allowed) return;
 			var now = DateTimeOffset.UtcNow;
 			if (slot != null && (!Selected(slot) || !ReminderSchedule.Relevant(slot, due, now))) return;
 			if (slot == null && now - due > TimeSpan.FromMinutes(5)) return;
 			var lastKey = Prefix + (slot == null ? "last-test" : "last-slot");
 			if (Preferences.Default.Get(lastKey, 0L) >= scheduled) return;
-			if (Post(slot))
+			if (!Cancelled() && Post(slot))
 				Preferences.Default.Set(lastKey, scheduled);
 		}
 	}
 
-	public bool SendTest() => Enabled && Allowed && Post(null);
+	public bool SendTest()
+	{
+		lock (gate) return Enabled && Allowed && Post(null);
+	}
+
+	public Task<(string Text, DateTimeOffset? Next)> StatusAsync() => Task.Run<(string, DateTimeOffset?)>(() =>
+	{
+		if (!Scheduling) return ("Scheduling off", null);
+		if (!Enabled || !Allowed) return ("Paused · Notifications off", null);
+		using var result = Work.GetWorkInfosByTag(Prefix).Get(5, TimeUnit.Seconds!);
+		using var jobs = result!.JavaCast<JavaList<WorkInfo>>();
+		var queued = jobs!.Where(j => !j.GetState().IsFinished).ToArray();
+		if (queued.Length == 0) return ("No reminders scheduled", null);
+		var due = queued.SelectMany(j => j.Tags).Where(t => t.StartsWith("due:", StringComparison.Ordinal))
+			.Select(t => long.TryParse(t.AsSpan(4), out var ms) ? ms : long.MaxValue).DefaultIfEmpty(long.MaxValue).Min();
+		var status = queued.Length == 1 ? "1 pending reminder" : $"{queued.Length} pending reminders";
+		if (due == long.MaxValue) return (status, null);
+		var next = DigestSchedule.InIndia(DateTimeOffset.FromUnixTimeMilliseconds(due));
+		return ($"{status} · {(next <= DateTimeOffset.UtcNow ? "Due" : "Next")} {next:ddd, dd MMM HH:mm} IST", next);
+	});
 
 	private bool Post(DigestSchedule? slot)
 	{

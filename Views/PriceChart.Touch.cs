@@ -12,7 +12,7 @@ public partial class PriceChart : IDrawable
 	private double start, span, pinchSpan, pinchAnchor;
 	private float downX, downY, pinchDistance;
 	private double? finger;
-	private bool horizontal, pinching;
+	private bool horizontal, pinching, scrolling;
 	private int slop;
 
 	private void AttachTouch(object? sender, EventArgs e)
@@ -43,11 +43,10 @@ public partial class PriceChart : IDrawable
 		switch (touch.ActionMasked)
 		{
 			case MotionEventActions.Down:
-				horizontal = pinching = false;
+				horizontal = pinching = scrolling = false;
 				downX = x;
 				downY = y;
 				view.Parent?.RequestDisallowInterceptTouchEvent(true);
-				Inspect(Fraction(x, view.Width));
 				break;
 			case MotionEventActions.PointerDown when touch.PointerCount == 2:
 				pinching = true;
@@ -65,6 +64,7 @@ public partial class PriceChart : IDrawable
 				}
 				break;
 			case MotionEventActions.Move:
+				if (scrolling) return;
 				if (!horizontal)
 				{
 					var dx = Math.Abs(x - downX);
@@ -73,6 +73,7 @@ public partial class PriceChart : IDrawable
 						return;
 					if (dy > dx)
 					{
+						scrolling = true;
 						view.Parent?.RequestDisallowInterceptTouchEvent(false);
 						return;
 					}
@@ -83,6 +84,8 @@ public partial class PriceChart : IDrawable
 			case MotionEventActions.Up:
 			case MotionEventActions.Cancel:
 				view.Parent?.RequestDisallowInterceptTouchEvent(false);
+				if (touch.ActionMasked == MotionEventActions.Up && !scrolling && !pinching)
+					Inspect(Fraction(x, view.Width));
 				break;
 		}
 	}

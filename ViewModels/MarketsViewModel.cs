@@ -29,8 +29,7 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 	public IReadOnlyList<StockMover> Gainers => gainers?.Value.Items ?? [];
 	public IReadOnlyList<StockMover> Losers => losers?.Value.Items ?? [];
 	public bool ShowGainers { get; private set; } = true;
-	public IReadOnlyList<StockMover> Movers => (ShowGainers ? Gainers : Losers)
-		.Select(m => m with { IsSaved = saved.Contains(m.Symbol) }).ToArray();
+	public IReadOnlyList<StockMover> Movers { get; private set; } = [];
 	public bool NoMovers => (ShowGainers ? Gainers : Losers).Count == 0;
 	public bool NoIndices => Indices.Count == 0;
 	public bool HasData => indices != null || gainers != null || losers != null;
@@ -56,6 +55,7 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 		RefreshCommand = new Command(async () => await RefreshAsync());
 		SelectMoversCommand = new Command<string>(selection =>
 		{
+			if (ShowGainers == (selection == "Gainers")) return;
 			ShowGainers = selection == "Gainers";
 			Notify();
 		});
@@ -71,7 +71,7 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 		Notify();
 		var task = fetch ? RefreshAsync() : Task.CompletedTask;
 		saved = await watchlist.GetSavedSymbolsAsync();
-		PropertyChanged?.Invoke(this, new(nameof(Movers)));
+		if (UpdateMovers()) PropertyChanged?.Invoke(this, new(nameof(Movers)));
 		await task;
 	}
 
@@ -187,5 +187,18 @@ public sealed class MarketsViewModel : INotifyPropertyChanged
 		}
 	}
 
-	private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+	private bool UpdateMovers()
+	{
+		var source = ShowGainers ? Gainers : Losers;
+		var rows = source.Select(m => saved.Contains(m.Symbol) ? m with { IsSaved = true } : m).ToArray();
+		if (rows.SequenceEqual(Movers)) return false;
+		Movers = rows;
+		return true;
+	}
+
+	private void Notify()
+	{
+		UpdateMovers();
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+	}
 }
