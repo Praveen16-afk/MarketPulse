@@ -14,11 +14,12 @@
                     <VerticalStackLayout Padding="16,16,16,12" Spacing="{StaticResource SpaceM}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceS}">
                             <Label Text="Watchlist" Style="{StaticResource PageTitle}" VerticalOptions="Center" />
-                            <Button Grid.Column="1" Text="+ Add" Padding="16,8" Clicked="OpenExplore" IsVisible="{Binding HasRows}" />
+                            <Button Grid.Column="1" Text="+ Add" Padding="16,8" Clicked="OpenExplore" IsVisible="{Binding HasRows}"
+                                    SemanticProperties.Description="Find a stock to add" />
                         </Grid>
                         <Label Text="NSE · Latest available close" Style="{StaticResource Caption}" IsVisible="{Binding HasRows}" />
-                        <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" />
-                        <Label Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource SecondaryText}" />
+                        <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="Loading watchlist closes" />
+                        <Label Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
                         <Button Text="Retry" Command="{Binding RefreshCommand}" IsVisible="{Binding HasError}"
                                 Style="{StaticResource SecondaryButton}" />
                         <Border IsVisible="{Binding IsEmpty}">

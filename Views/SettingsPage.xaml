@@ -2,70 +2,113 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="MarketPulse.Views.SettingsPage"
-             Title="Settings"
-             Style="{StaticResource RootPage}">
+             Title="Settings" Style="{StaticResource RootPage}">
+    <ContentPage.Resources>
+        <Style TargetType="Switch">
+            <Setter Property="OnColor" Value="{StaticResource AccentLight}" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Style.Triggers>
+                <Trigger TargetType="Switch" Property="IsToggled" Value="True">
+                    <Setter Property="ThumbColor" Value="{StaticResource OnAccentLight}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ThemeChoice" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Padding" Value="2,8" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </Style>
+        <Style x:Key="CurrentTheme" TargetType="Button" BasedOn="{StaticResource ThemeChoice}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+        </Style>
+    </ContentPage.Resources>
     <ScrollView Style="{StaticResource RootScroll}">
-        <VerticalStackLayout Style="{StaticResource PageStack}">
-            <Grid ColumnDefinitions="*,36" ColumnSpacing="{StaticResource SpaceS}">
+        <VerticalStackLayout x:Name="Sections" Style="{StaticResource PageStack}">
+            <Grid ColumnDefinitions="*,36">
                 <Label Text="Settings" Style="{StaticResource PageTitle}" />
-                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+                <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" AutomationProperties.IsInAccessibleTree="False" />
             </Grid>
 
-            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
                 <Label Text="Appearance" Style="{StaticResource Heading}" />
-                <Border>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
-                        <Label Text="Theme" />
-                        <Label Grid.Column="1" Text="System default" Style="{StaticResource SecondaryText}" />
+                <Border Padding="4">
+                    <Grid x:Name="Themes" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                        <Button Text="System" CommandParameter="Unspecified" Clicked="ChooseTheme" />
+                        <Button Grid.Column="1" Text="Light" CommandParameter="Light" Clicked="ChooseTheme" />
+                        <Button Grid.Column="2" Text="Dark" CommandParameter="Dark" Clicked="ChooseTheme" />
                     </Grid>
                 </Border>
             </VerticalStackLayout>
-            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                <Label Text="Notifications" Style="{StaticResource Heading}" />
+
+            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                <Label Text="Notifications and background activity" Style="{StaticResource Heading}" />
                 <Border>
                     <VerticalStackLayout Spacing="{StaticResource SpaceS}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <Label Text="Market reminders" FontFamily="{StaticResource Semibold}" VerticalOptions="Center" />
-                            <Switch x:Name="Master" Grid.Column="1" MinimumHeightRequest="48"
-                                    OnColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"
-                                    SemanticProperties.Description="Enable market reminders" />
+                            <Label Text="Background scheduling" FontFamily="{StaticResource Semibold}" VerticalOptions="Center" />
+                            <Switch x:Name="Master" Grid.Column="1" SemanticProperties.Description="Background scheduling" />
                         </Grid>
-                        <Label Text="Reminders use IST. Android may delay delivery. Open Updates to request market data."
-                               Style="{StaticResource Caption}" />
+                        <Label x:Name="Status" Style="{StaticResource Caption}" FontFamily="{StaticResource Semibold}"
+                               TextColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+                        <Label Text="Enable scheduling and notifications for reminders. Android may delay delivery." Style="{StaticResource Caption}" />
+                        <BoxView Style="{StaticResource Divider}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Text="Notifications" VerticalOptions="Center" />
+                            <Switch x:Name="Alerts" Grid.Column="1" SemanticProperties.Description="Notifications" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Text="Background network access" VerticalOptions="Center" />
+                            <Switch Grid.Column="1" IsToggled="False" IsEnabled="False"
+                                    SemanticProperties.Description="Background network access unavailable" />
+                        </Grid>
+                        <Label Text="Unavailable. NSE permission for automated requests is unverified. Refresh data in the app." Style="{StaticResource Caption}" />
+                        <Button x:Name="StopButton" Text="Stop All Background Tasks" Style="{StaticResource SecondaryButton}"
+                                TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
                         <Label x:Name="Notice" IsVisible="False" Style="{StaticResource SecondaryText}" />
-                        <Button x:Name="SystemSettings" Text="Open Android settings" IsVisible="False"
-                                Style="{StaticResource SecondaryButton}" />
-                        <VerticalStackLayout x:Name="Options" IsVisible="False" Spacing="{StaticResource SpaceS}">
-                            <Label Text="Monday to Friday" FontFamily="{StaticResource Semibold}" />
-                            <VerticalStackLayout x:Name="SlotRows" />
-                            <Button x:Name="SendTest" Text="Send test notification" Style="{StaticResource SecondaryButton}" />
-                            <Button x:Name="WorkerTest" IsVisible="False" Text="Test worker in 20 seconds" Style="{StaticResource SecondaryButton}" />
-                        </VerticalStackLayout>
+                        <Button x:Name="SystemSettings" Text="Android notification settings" Style="{StaticResource SecondaryButton}" />
+                        <Button x:Name="SendTest" Text="Test Notification" Style="{StaticResource SecondaryButton}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border x:Name="Options" IsVisible="False">
+                    <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                        <Label Text="Reminder times · IST" Style="{StaticResource Heading}" />
+                        <Label Text="Monday to Friday" FontFamily="{StaticResource Semibold}" />
+                        <VerticalStackLayout x:Name="SlotRows" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
-            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                <Label Text="Market data" Style="{StaticResource Heading}" />
+
+            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                <Label Text="Data and storage" Style="{StaticResource Heading}" />
                 <Border>
                     <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                        <Label Text="Prices, charts and digests stay in memory until the app closes. Clearing them keeps your saved stocks."
-                               Style="{StaticResource SecondaryText}" />
-                        <Button x:Name="ClearButton" Text="Clear Cache" Style="{StaticResource SecondaryButton}" />
+                        <Label x:Name="Storage" FontFamily="{StaticResource Semibold}" />
+                        <Label Text="Prices, charts and digests stay in memory. Clearing the market cache removes all three. Your saved stocks stay on this device." Style="{StaticResource Caption}" />
+                        <Button x:Name="ClearButton" Text="Clear Market Cache" Style="{StaticResource SecondaryButton}" />
+                        <Button x:Name="ClearHistory" Text="Clear Digest History" Style="{StaticResource SecondaryButton}" />
                         <Label x:Name="CacheStatus" IsVisible="False" Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
-            <VerticalStackLayout Spacing="{StaticResource SpaceM}">
-                <Label Text="About" Style="{StaticResource Heading}" />
+            <VerticalStackLayout Spacing="{StaticResource SpaceS}">
+                <Label Text="About MarketPulse" Style="{StaticResource Heading}" />
                 <Border>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpaceM}">
-                        <Label Text="MarketPulse" FontFamily="{StaticResource Semibold}" />
-                        <Label Grid.Column="1" x:Name="VersionLabel" Style="{StaticResource SecondaryText}" />
-                    </Grid>
+                    <VerticalStackLayout Spacing="{StaticResource SpaceM}">
+                        <Label x:Name="VersionLabel" FontFamily="{StaticResource Semibold}" />
+                        <Label Text="Follow Indian stocks, compare price history and review your watchlist." />
+                        <Label Text="Data from NSE India via MCP may be delayed or incomplete. Check the source time before using a price. For personal research only. No investment advice or redistribution." Style="{StaticResource Caption}" />
+                        <BoxView Style="{StaticResource Divider}" />
+                        <Label Text="Android · .NET 10 MAUI · C# and XAML" FontFamily="{StaticResource Semibold}" FontSize="{StaticResource CaptionSize}" />
+                        <Label Text="MIT · MarketPulse, .NET MAUI, LiveCharts2 and sqlite-net" Style="{StaticResource Caption}" />
+                        <Label Text="Apache 2.0 · MCP C# SDK and AndroidX WorkManager. The .NET WorkManager binding also uses MIT." Style="{StaticResource Caption}" />
+                        <Label Text="Open Sans · Apache 2.0 · Google Corporation" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
-            <Button x:Name="DiagnosticsButton" Text="NSE MCP diagnostics"
-                    Style="{StaticResource SecondaryButton}" IsVisible="False" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

@@ -37,7 +37,7 @@ public class MainActivity : MauiAppCompatActivity
 		base.OnPostResume();
 		var services = IPlatformApplication.Current!.Services;
 		try { services.GetRequiredService<MarketNotifications>().Reconcile(); }
-		catch (Exception ex) { Android.Util.Log.Warn("MarketPulse", ex.Message); }
+		catch (Exception ex) { Android.Util.Log.Warn("MarketPulse", $"Schedule check failed ({ex.GetType().Name})."); }
 		if (!OpeningReminder || Shell.Current is not AppShell shell) return;
 		OpeningReminder = false;
 		var id = digestId;
@@ -50,7 +50,7 @@ public class MainActivity : MauiAppCompatActivity
 					await shell.GoToAsync(nameof(Views.DigestDetailsPage),
 						new ShellNavigationQueryParameters { ["DigestId"] = id.Value });
 			}
-			catch (Exception ex) { Android.Util.Log.Warn("MarketPulse", ex.Message); }
+			catch (Exception ex) { Android.Util.Log.Warn("MarketPulse", $"Reminder navigation failed ({ex.GetType().Name})."); }
 		});
 	}
 }

@@ -11,6 +11,7 @@ public sealed class MarketCache
 	private int generation;
 
 	public int Generation => Volatile.Read(ref generation);
+	public int Count { get { lock (entries) return entries.Count; } }
 	public event EventHandler Cleared
 	{
 		add => events.AddEventHandler(value);

@@ -7,11 +7,9 @@
              Title="Stock details" Shell.NavBarIsVisible="True" Shell.TabBarIsVisible="False">
     <ScrollView>
         <VerticalStackLayout Style="{StaticResource PageStack}" Spacing="{StaticResource SpaceL}">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource SpaceS}">
-                <VerticalStackLayout Spacing="{StaticResource SpaceXS}">
-                    <Label Text="{Binding Symbol}" Style="{StaticResource PageTitle}" LineBreakMode="CharacterWrap" />
-                    <Label Text="{Binding CompanyText}" IsVisible="{Binding HasQuote}" Style="{StaticResource Caption}" />
-                </VerticalStackLayout>
+            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource SpaceS}">
+                <Label Text="{Binding Symbol}" Style="{StaticResource PageTitle}" LineBreakMode="CharacterWrap" VerticalOptions="Center" />
+                <Label Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding CompanyText}" IsVisible="{Binding HasQuote}" Style="{StaticResource Caption}" />
                 <Button Grid.Column="1" Text="{Binding BookmarkIcon}" Command="{Binding BookmarkCommand}"
                         Style="{StaticResource SecondaryButton}" FontFamily="sans-serif" FontSize="25"
                         Padding="0" WidthRequest="48" VerticalOptions="Center"
@@ -27,7 +25,7 @@
             <Border IsVisible="{Binding HasError}">
                 <VerticalStackLayout Spacing="{StaticResource SpaceM}">
                     <Label Text="Stale · Showing the previous quote" IsVisible="{Binding IsStale}" FontFamily="{StaticResource Semibold}" />
-                    <Label Text="{Binding Error}" TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                    <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" />
                     <Button Text="Retry" Command="{Binding RefreshCommand}" IsVisible="{Binding CanRetry}" />
                 </VerticalStackLayout>
             </Border>

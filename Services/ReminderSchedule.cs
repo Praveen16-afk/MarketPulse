@@ -6,6 +6,9 @@ internal static class ReminderSchedule
 {
 	internal static readonly DigestSchedule[] Slots = DigestSchedule.All.Where(s => s.Time != null).ToArray();
 
+	internal static bool CanRun(bool stopped, bool enabled, string? queuedGeneration, string currentGeneration) =>
+		!stopped && enabled && queuedGeneration == currentGeneration;
+
 	// NSE capital market circulars CMTR71775, CMTR72260 and CMTR78111. These are
 	// exclusions for regular weekday reminders, never proof of a trading session.
 	private static bool Holiday(DateTime day) => day.Year switch

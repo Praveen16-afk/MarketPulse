@@ -6,14 +6,32 @@ namespace MarketPulse.Views;
 public partial class SettingsPage : ContentPage
 {
 	private readonly MarketNotifications notifications;
+	private readonly MarketCache cache;
+	private readonly MarketDigestService digests;
 	private bool syncing;
+	private int statusVersion;
+	private readonly IDispatcherTimer refreshStatus;
 
-	public SettingsPage(MarketCache cache, MarketNotifications notifications)
+	public SettingsPage(MarketCache cache, MarketNotifications notifications, MarketDigestService digests)
 	{
 		InitializeComponent();
 		this.notifications = notifications;
-		Master.Toggled += ToggleAll;
-		SystemSettings.Clicked += (_, _) => AppInfo.ShowSettingsUI();
+		this.cache = cache;
+		this.digests = digests;
+		refreshStatus = Dispatcher.CreateTimer();
+		refreshStatus.IsRepeating = false;
+		refreshStatus.Tick += (_, _) => UpdateStatus();
+		Master.Toggled += (_, args) =>
+		{
+			if (!syncing) Apply(() => notifications.SetScheduling(args.Value));
+		};
+		Alerts.Toggled += ToggleNotifications;
+		StopButton.Clicked += (_, _) => Apply(() =>
+		{
+			notifications.SetScheduling(false, stopAll: true);
+			Message("Background tasks stopped. Your data is unchanged.");
+		});
+		SystemSettings.Clicked += (_, _) => Apply(MarketNotifications.OpenSettings);
 		foreach (var slot in ReminderSchedule.Slots)
 		{
 			if (slot.Type == DigestType.Weekly)
@@ -22,38 +40,36 @@ public partial class SettingsPage : ContentPage
 				new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)), ColumnSpacing = 8 };
 			var label = $"{slot.Title} · {slot.Time:HH:mm}";
 			var toggle = new Switch { IsToggled = notifications.Selected(slot), MinimumHeightRequest = 48 };
-			toggle.SetAppThemeColor(Switch.OnColorProperty, (Color)Application.Current!.Resources["AccentLight"],
-				(Color)Application.Current.Resources["AccentDark"]);
 			SemanticProperties.SetDescription(toggle, label + " IST");
 			toggle.Toggled += (_, args) => Apply(() => notifications.Select(slot, args.Value));
-			row.Add(new Label { Text = label, VerticalOptions = LayoutOptions.Center, Style = (Style)Application.Current.Resources["Caption"] });
+			row.Add(new Label { Text = label, VerticalOptions = LayoutOptions.Center, Style = (Style)Application.Current!.Resources["Caption"] });
 			row.Add(toggle, 1);
 			SlotRows.Add(row);
 		}
 		SendTest.Clicked += (_, _) => Apply(() => Message(notifications.SendTest()
-			? "Test sent. Check your notifications." : "Check the daily notification channel in Android settings.", true));
-		VersionLabel.Text = $"Version {AppInfo.Current.VersionString}";
-		ClearButton.Clicked += (_, _) =>
-		{
-			cache.Clear();
-			CacheStatus.Text = "Market cache cleared. Your watchlist is unchanged.";
-			CacheStatus.IsVisible = true;
-		};
+			? "Test sent. Check your notifications." : "Check the daily channel in Android settings."));
+		VersionLabel.Text = $"{AppInfo.Current.Name} · Version {AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})";
+		ClearButton.Clicked += async (_, _) => await ClearAsync(true);
+		ClearHistory.Clicked += async (_, _) => await ClearAsync(false);
 #if DEBUG
-		WorkerTest.IsVisible = true;
-		WorkerTest.Clicked += (_, _) => Apply(() =>
+		var workerTest = new Button { Text = "Test worker in 20 seconds", Style = (Style)Application.Current!.Resources["SecondaryButton"] };
+		workerTest.Clicked += (_, _) => Apply(() =>
 		{
-			notifications.QueueTest();
-			Message("Test queued. Android may delay delivery.");
+			Message(notifications.QueueTest() ? "Test queued. Android may delay delivery." : "Enable reminders first.");
 		});
-		DiagnosticsButton.IsVisible = true;
-		DiagnosticsButton.Clicked += async (_, _) => await Shell.Current.GoToAsync(nameof(McpDiagnosticsPage));
+		SlotRows.Add(workerTest);
+		var diagnostics = new Button { Text = "NSE MCP diagnostics", Style = workerTest.Style };
+		diagnostics.Clicked += async (_, _) => await Shell.Current.GoToAsync(nameof(McpDiagnosticsPage));
+		Sections.Add(diagnostics);
 #endif
 	}
 
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
+		MarkTheme();
+		CacheStatus.IsVisible = false;
+		UpdateStorage();
 		if (Window != null) Window.Resumed += Refresh;
 		Refresh(this, EventArgs.Empty);
 	}
@@ -61,57 +77,128 @@ public partial class SettingsPage : ContentPage
 	protected override void OnDisappearing()
 	{
 		if (Window != null) Window.Resumed -= Refresh;
+		statusVersion++;
+		refreshStatus.Stop();
 		base.OnDisappearing();
 	}
 
 	private void Refresh(object? sender, EventArgs e)
 	{
 		if (syncing) return;
-		syncing = true;
-		try
+		Apply(() =>
 		{
-			var blocked = notifications.Enabled && !notifications.Allowed;
-			if (blocked) notifications.Enable(false);
-			Options.IsVisible = Master.IsToggled = notifications.Enabled;
-			if (blocked) Message("Notifications are blocked by Android. Allow them and enable reminders again.", true);
-			else if (notifications.Allowed) Message(null);
-		}
-		finally { syncing = false; }
+			if (notifications.Enabled && !notifications.Allowed)
+			{
+				notifications.Enable(false);
+				Message("Android has blocked notifications. Grant permission and enable notifications again.");
+			}
+		});
 	}
 
-	private async void ToggleAll(object? sender, ToggledEventArgs e)
+	private async void ToggleNotifications(object? sender, ToggledEventArgs e)
 	{
 		if (syncing) return;
 		syncing = true;
-		Master.IsEnabled = false;
+		Alerts.IsEnabled = Master.IsEnabled = StopButton.IsEnabled = false;
 		try
 		{
 			if (e.Value && OperatingSystem.IsAndroidVersionAtLeast(33) && !notifications.Allowed)
 				await Permissions.RequestAsync<Permissions.PostNotifications>();
 			notifications.Enable(e.Value);
 			if (e.Value && !notifications.Enabled)
-				Message("Allow notifications in Android settings, then enable reminders again.", true);
+				Message("Allow notifications in Android settings, then enable notifications again.");
 			else Message(null);
 		}
-		catch (Exception) { Message("Couldn’t change reminders. Try again.", true); }
+		catch (Exception) { Message("Couldn’t change reminders. Try again."); }
 		finally
 		{
-			Options.IsVisible = Master.IsToggled = notifications.Enabled;
-			Master.IsEnabled = true;
-			syncing = false;
+			Alerts.IsEnabled = Master.IsEnabled = StopButton.IsEnabled = true;
+			SyncControls();
 		}
 	}
 
 	private void Apply(Action action)
 	{
+		Message(null);
 		try { action(); }
-		catch (Exception) { Message("Couldn’t update reminders. Check Android settings.", true); }
+		catch (Exception) { Message("Couldn’t update reminders. Check Android settings."); }
+		SyncControls();
 	}
 
-	private void Message(string? text, bool settings = false)
+	private void SyncControls()
+	{
+		syncing = true;
+		Master.IsToggled = notifications.Scheduling;
+		Alerts.IsToggled = SendTest.IsEnabled = notifications.Enabled && notifications.Allowed;
+		Options.IsVisible = Master.IsToggled && Alerts.IsToggled;
+		syncing = false;
+		UpdateStatus();
+	}
+
+	private async void UpdateStatus()
+	{
+		refreshStatus.Stop();
+		var version = ++statusVersion;
+		try
+		{
+			var (text, next) = await notifications.StatusAsync();
+			if (version != statusVersion) return;
+			Status.Text = text;
+			if (next > DateTimeOffset.UtcNow)
+			{
+				refreshStatus.Interval = next.Value - DateTimeOffset.UtcNow + TimeSpan.FromSeconds(2);
+				refreshStatus.Start();
+			}
+		}
+		catch (Exception)
+		{
+			if (version == statusVersion) Status.Text = "Unable to check scheduled jobs.";
+		}
+	}
+
+	private void Message(string? text)
 	{
 		Notice.Text = text;
 		Notice.IsVisible = text != null;
-		SystemSettings.IsVisible = settings;
+	}
+
+	private void ChooseTheme(object? sender, EventArgs e)
+	{
+		if (sender is Button { CommandParameter: string name } && Application.Current is App app)
+		{
+			app.SetTheme(Enum.Parse<AppTheme>(name));
+			MarkTheme();
+		}
+	}
+
+	private void MarkTheme()
+	{
+		foreach (var button in Themes.Children.OfType<Button>())
+		{
+			var active = (string)button.CommandParameter == Application.Current!.UserAppTheme.ToString();
+			button.Style = (Style)Resources[active ? "CurrentTheme" : "ThemeChoice"];
+			SemanticProperties.SetDescription(button, active ? $"{button.Text} theme, selected" : $"{button.Text} theme");
+		}
+	}
+
+	private void UpdateStorage()
+	{
+		var count = digests.GetHistory().Length;
+		var entries = cache.Count;
+		Storage.Text = $"In memory · {entries} cache {(entries == 1 ? "entry" : "entries")} · {count} {(count == 1 ? "digest" : "digests")}";
+		ClearHistory.IsEnabled = count > 0;
+	}
+
+	private async Task ClearAsync(bool all)
+	{
+		var message = all ? "Remove cached prices, charts, search results and session digests?"
+			: "Remove all digests from this session? Cached prices and charts will stay.";
+		if (!await DisplayAlertAsync(all ? "Clear market cache?" : "Clear digest history?",
+			message + " Your watchlist will stay.", "Clear", "Cancel")) return;
+		if (all) cache.Clear();
+		else digests.ClearHistory();
+		UpdateStorage();
+		CacheStatus.Text = all ? "Market cache cleared." : "Digest history cleared.";
+		CacheStatus.IsVisible = true;
 	}
 }

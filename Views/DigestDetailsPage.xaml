@@ -7,7 +7,7 @@
              Title="Digest details" Shell.NavBarIsVisible="True" Shell.TabBarIsVisible="False">
     <ScrollView>
         <VerticalStackLayout Style="{StaticResource PageStack}">
-            <Label x:Name="Missing" Text="This digest is no longer available." IsVisible="False" />
+            <Label x:Name="Missing" Text="This digest is no longer available. Return to Updates to generate a new one." Style="{StaticResource SecondaryText}" IsVisible="False" />
             <VerticalStackLayout x:Name="ContentStack" Spacing="{StaticResource SpaceL}">
                 <VerticalStackLayout Spacing="{StaticResource SpaceXS}">
                     <Label Text="{Binding Title}" Style="{StaticResource PageTitle}" />

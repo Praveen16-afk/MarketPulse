@@ -14,14 +14,16 @@ public sealed class MarketDigestWorker(Context context, WorkerParameters paramet
 		try
 		{
 			var notifications = IPlatformApplication.Current!.Services.GetRequiredService<MarketNotifications>();
-			if (!IsStopped)
-				notifications.Run((DigestType)InputData.GetInt("type", -1), InputData.GetLong("due", 0));
+			if (!IsStopped && notifications.Scheduling && notifications.Enabled)
+				notifications.Run((DigestType)InputData.GetInt("type", -1), InputData.GetLong("due", 0),
+					InputData.GetString("generation"), () => IsStopped);
 			return Result.InvokeSuccess();
 		}
 		catch (Exception ex)
 		{
 			Android.Util.Log.Warn("MarketPulse", $"Reminder attempt {RunAttemptCount + 1} failed ({ex.GetType().Name}).");
-			return RunAttemptCount < 2 ? Result.InvokeRetry() : Result.InvokeFailure();
+			return !IsStopped && MarketNotifications.CanSchedule && RunAttemptCount < 2
+				? Result.InvokeRetry() : Result.InvokeFailure();
 		}
 	}
 }

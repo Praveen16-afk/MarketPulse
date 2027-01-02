@@ -13,9 +13,22 @@
 
 		<ApplicationTitle>MarketPulse</ApplicationTitle>
 		<ApplicationId>com.marketpulse.app</ApplicationId>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<AndroidPackageFormats>apk</AndroidPackageFormats>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Tests\**\*.cs" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' == 'Release'">
+		<Compile Remove="ViewModels\McpDiagnosticsViewModel.cs;Views\McpDiagnosticsPage.xaml.cs" />
+		<MauiXaml Remove="Views\McpDiagnosticsPage.xaml" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\Images\pulse.svg" ForegroundScale="0.55" Color="#081527" />

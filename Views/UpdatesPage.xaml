@@ -11,7 +11,7 @@
                 <VerticalStackLayout Padding="16,16,16,12" Spacing="{StaticResource SpaceM}">
                     <Grid ColumnDefinitions="*,36">
                         <Label Text="Updates" Style="{StaticResource PageTitle}" />
-                        <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" />
+                        <Image Grid.Column="1" Source="pulse.png" HeightRequest="36" AutomationProperties.IsInAccessibleTree="False" />
                     </Grid>
                     <Label Text="NSE · Delayed data · Session history only" Style="{StaticResource Caption}" />
                     <Border>
@@ -23,11 +23,16 @@
                                         SemanticProperties.Description="Weekly recap" MinimumHeightRequest="48" />
                             </Grid>
                             <Label Text="{Binding Description}" Style="{StaticResource Caption}" />
-                            <Button Text="Generate Market Digest" Command="{Binding GenerateCommand}" IsEnabled="{Binding IsIdle}" />
+                            <Button Text="Generate Market Digest" Command="{Binding GenerateCommand}" IsEnabled="{Binding IsIdle}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding HasError}" Value="True">
+                                        <Setter Property="Text" Value="Retry digest" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
                             <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
                                                SemanticProperties.Description="Generating digest" />
-                            <Label Text="{Binding Error}" IsVisible="{Binding HasError}"
-                                   TextColor="{AppThemeBinding Light={StaticResource NegativeLight}, Dark={StaticResource NegativeDark}}" />
+                            <Label Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
                         </VerticalStackLayout>
                     </Border>
                     <VerticalStackLayout IsVisible="{Binding IsEmpty}" Style="{StaticResource EmptyState}">

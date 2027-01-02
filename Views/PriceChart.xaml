@@ -46,7 +46,7 @@
                     <ActivityIndicator IsRunning="{Binding LoadingHistory}" IsVisible="{Binding LoadingHistory}"
                                        SemanticProperties.Description="Loading NSE price history" />
                     <VerticalStackLayout IsVisible="{Binding HasHistoryError}" Spacing="{StaticResource SpaceS}">
-                        <Label Text="{Binding HistoryError}" Style="{StaticResource SecondaryText}" />
+                        <Label Text="{Binding HistoryError}" Style="{StaticResource ErrorText}" />
                         <Button Text="Retry history" Style="{StaticResource SecondaryButton}" Clicked="RetryHistory"
                                 IsEnabled="{Binding IsIdle}" />
                     </VerticalStackLayout>
